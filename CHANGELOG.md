@@ -8,6 +8,7 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ### Added
 - Windows version with an installer.
+- *Report a Bug* in the settings and the menu opens the form on GitHub, with your version filled in.
 - Info buttons explain every setting when you hover over them.
 - Credits tab with the version number, the GitHub repository and a way to support the project.
 - The app updates itself: new versions show what has changed and are installed with one click.

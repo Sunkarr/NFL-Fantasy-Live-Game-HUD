@@ -135,8 +135,15 @@ If the HUD makes your Sundays better, you can [buy me a coffee](https://buymeaco
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems
-privately, as described in [SECURITY.md](SECURITY.md).
+**You are explicitly invited to work on this project.** Fix a bug, build a feature, add another fantasy platform, or take
+the whole thing somewhere new: the same kind of overlay would suit the NBA, NHL, MLB or your favorite soccer league.
+Today the backend only knows football, but the app shell, the overlay and the alerts are a good starting point. Extend
+it here or build your own version from a fork, the [MIT License](LICENSE) allows both.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) shows how to start. Not sure where? Open an
+[issue](https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/issues/new/choose) with your idea. For bugs, *Report a Bug*
+in the app's settings opens the right form. Please report security problems privately, as described in
+[SECURITY.md](SECURITY.md).
 
 ## License
 

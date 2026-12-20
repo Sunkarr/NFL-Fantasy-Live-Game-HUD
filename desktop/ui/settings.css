@@ -16,6 +16,7 @@
   --accent: light-dark(#007aff, #0a84ff);
   --green: light-dark(#1d8a3a, #30d158);
   --orange: light-dark(#c25e00, #ff9f0a);
+  --red: light-dark(#c9251c, #ff6961);
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -198,6 +199,9 @@ button.link:active { opacity: 0.6; }
 footer { padding: 0 20px 16px; }
 footer div { display: flex; gap: 8px; }
 .spacer { flex: 1; }
+#bug { display: flex; align-items: center; gap: 5px; background: color-mix(in srgb, var(--red) 16%, var(--control)); color: var(--red); }
+#bug:active { background: color-mix(in srgb, var(--red) 30%, var(--control)); }
+#bug svg { width: 15px; height: 15px; }
 #status { margin-bottom: 10px; color: var(--accent); font-size: 11px; line-height: 14px; }
 #status.running { color: var(--green); }
 #status.error { color: var(--orange); }

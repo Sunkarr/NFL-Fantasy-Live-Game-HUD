@@ -86,6 +86,7 @@ fn main() {
             settings_window::preview_sound,
             settings_window::open_link,
             settings_window::view_logs,
+            settings_window::report_bug,
             settings_window::restart_backend,
             settings_window::close_settings,
             settings_window::quit,

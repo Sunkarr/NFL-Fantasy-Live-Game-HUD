@@ -94,14 +94,18 @@ pub struct State {
     platform: &'static str,
 }
 
-#[tauri::command(async)]
-pub fn get_state(app: AppHandle) -> State {
-    let hud = app.state::<Hud>();
-    let version = VERSION.trim();
-    // Set by build_mac_app.sh and the Windows workflow
+/// With the build number, and the commit if it isn't a release
+fn full_version() -> String {
+    // Set by build_mac_app.sh and build_windows_app.sh
     let build = option_env!("HUD_BUILD_NUMBER").map(|build| format!(" ({build})")).unwrap_or_default();
     let commit = option_env!("HUD_DEV_COMMIT").filter(|commit| !commit.is_empty());
     let commit = commit.map(|commit| format!(" dev {commit}")).unwrap_or_default();
+    format!("{}{build}{commit}", VERSION.trim())
+}
+
+#[tauri::command(async)]
+pub fn get_state(app: AppHandle) -> State {
+    let hud = app.state::<Hud>();
     let screens = overlay::screens(&app);
     let screen = selected_screen(&app).map(|screen| screen.name);
     let week = *hud.week.lock().unwrap();
@@ -114,8 +118,8 @@ pub fn get_state(app: AppHandle) -> State {
         hidden: hud.hidden.load(Relaxed),
         status: status.kind,
         status_text: status.text.clone(),
-        version,
-        version_text: format!("Version {version}{build}{commit}"),
+        version: VERSION.trim(),
+        version_text: format!("Version {}", full_version()),
         platform: std::env::consts::OS,
     }
 }
@@ -175,6 +179,16 @@ pub fn quit(app: AppHandle) {
 pub fn open_logs(app: &AppHandle) {
     if let Err(error) = open_with_system(data_dir(app).join(backend::LOG).as_os_str()) {
         eprintln!("Logs: {error}");
+    }
+}
+
+/// Opens the form of .github/ISSUE_TEMPLATE/bug_report.yml, with version and system filled in
+#[tauri::command(async)]
+pub fn report_bug() {
+    let system = if cfg!(windows) { "Windows" } else { "macOS" };
+    let address = format!("{}/issues/new?template=bug_report.yml&version={}&system={system}", LINKS[0], full_version());
+    if let Err(error) = open_with_system(address.replace(' ', "%20").as_ref()) {
+        eprintln!("Bug report: {error}");
     }
 }
 

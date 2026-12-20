@@ -219,6 +219,7 @@ for (const link of document.querySelectorAll('[data-link]')) {
 }
 $('update-button').addEventListener('click', installUpdate);
 $('logs').addEventListener('click', () => invoke('view_logs'));
+$('bug').addEventListener('click', () => invoke('report_bug'));
 $('restart').addEventListener('click', () => invoke('restart_backend'));
 $('quit').addEventListener('click', () => invoke('quit'));
 $('close').addEventListener('click', async () => {

@@ -86,6 +86,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &item(app, "updates", "Check for Updates…", None)?,
             &item(app, "restart", "Restart Backend", None)?,
             &item(app, "logs", "View Logs", None)?,
+            &item(app, "bug", "Report a Bug…", None)?,
             &PredefinedMenuItem::separator(app)?,
             &item(app, "quit", "Quit NFL Fantasy HUD", None)?,
         ],
@@ -126,7 +127,8 @@ fn menu_bar(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         ],
     )?;
     let window = Submenu::with_items(app, "Window", true, &[&PredefinedMenuItem::close_window(app, None)?])?;
-    Menu::with_items(app, &[&app_menu, &edit, &window])
+    let help = Submenu::with_items(app, "Help", true, &[&item(app, "bug", "Report a Bug…", None)?])?;
+    Menu::with_items(app, &[&app_menu, &edit, &window, &help])
 }
 
 pub fn on_event(app: &AppHandle, id: &str) {
@@ -141,6 +143,7 @@ pub fn on_event(app: &AppHandle, id: &str) {
         "injury-sound" => change_settings(app, |s| s.injury_sound_enabled = !s.injury_sound_enabled),
         "restart" => restart_backend(app),
         "logs" => settings_window::open_logs(app),
+        "bug" => settings_window::report_bug(),
         "quit" => app.exit(0),
         _ => {
             if let Some(name) = id.strip_prefix("screen-") {
