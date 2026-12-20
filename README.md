@@ -1,122 +1,124 @@
 # 🏈 NFL Fantasy Live Game HUD
 
-A professional, transparent broadcast overlay for Sleeper Fantasy Football leagues inspired by modern sports broadcast graphics (RedZone / ESPN).
+Your fantasy league as a slim live overlay on top of any NFL stream. A native macOS app for
+[Sleeper](https://sleeper.com) and [ESPN](https://fantasy.espn.com) leagues, made for game days on a TV or projector.
 
----
+![The HUD with three matchups and a player card](docs/images/hud.png)
 
-## 🎨 Manager Glow Color Palette
+## Features
 
-Each manager in the live ticker has a high-contrast, glowing neon accent color configured to ensure zero visual ambiguity on dark stream backgrounds:
+- **Live matchups**: scores, the points split in the managers' colors, and how much playing time is used up.
+  Leagues with more than three matchups move step by step or as a ticker.
+- **Red zone**: a dot for each starter whose team is in the red zone.
+- **Cards** for players, big plays and injuries, with optional sounds:
 
-| Roster Order | Accent Glow Color | Hex Code | Visual Profile |
-| :--- | :--- | :--- | :--- |
-| **Roster 1 (User Default)** | Electric Cyan | `#00f0ff` | Signature Cyan Glow |
-| **Roster 2** | Neon Hot Pink / Fuchsia | `#ff00aa` | Radiant Fuchsia |
-| **Roster 3** | Electric Ultraviolet | `#a855f7` | Vivid Purple |
-| **Roster 4** | Electric Amber Gold | `#ffaa00` | Bright Warm Gold |
-| **Roster 5** | Neon Spring Green | `#00e676` | Vibrant High-Energy Green |
-| **Roster 6** | Cardinal Red | `#ef4444` | True Cardinals Red |
-| **Free Agent / Unowned** | Slate Gray | `#94a3b8` | Neutral Slate |
+![Player, highlight and injury card](docs/images/cards.png)
 
-> [!TIP]
-> Manager colors and the 16-team extended fallback palette can be customized in [`src/config.py`](file:///Users/jonas/Documents/GitHub/NFL-Fantasy-Live-Game-HUD/src/config.py). All colors feature dynamic SVG/CSS glow borders and score bar drop shadows in the live ticker and highlight pills.
+- **Stays out of the way**: clicks go through to the stream, and the HUD fades while the mouse is over it.
+- **Any display**: pick the MacBook, a TV, a projector or an AirPlay screen.
 
----
+### Reading the HUD
 
-## 🃏 Spotlight Cards: Highlights, Active Players & Injury Alerts
+| Element | Meaning |
+| :--- | :--- |
+| White score | This team leads |
+| Colored bar | Share of the points of both teams |
+| Thin gray bar | Playing time used by the starters, from both sides towards the middle |
+| Colored dots, `3+` | Starters currently in the red zone |
+| `#1` | Rank at the position within your league this week |
+| `B` | The player is on the bench |
+| `QUES`, `DOUB`, `OUT`, `IR` | Injury status |
+| `+2` on a photo | Alerts still waiting |
 
-The right-side spotlight segment displays three distinct card types covering all rostered players across your fantasy league:
+## Installation
 
-1. **Highlight Card (Big Plays & Scores)**: Triggered dynamically when a rostered player makes an impactful scoring play or touchdown (+5.0 FPTS or TD). Features box wobble/jiggle entrance, metallic sheen sweep, team color glow, and fanfare audio.
-2. **Player Card (Active Position MVP Rotation)**: Rotates smoothly through active owned players who have scored fantasy points, highlighting position leaders with crown badges (`👑 #1`).
-3. **Injured Card (Live In-Game Injury Alerts)**: Triggered in real time via ESPN NFL injury reports when a rostered player shifts to `Out`, `Questionable`, `Doubtful`, or `IR`. Features emergency pulsating glow, injury status badge, diagnosis detail, and negative sound FX.
+Requires a Mac with Apple Silicon and macOS 11 or newer.
 
-### Compact Broadcast Formatting & Bench Indicator `[B]`
-- **Concise Jersey Names**: Player names are formatted as `Initial. LastName` (e.g. `P. Mahomes`, `J. Allen`, `C. McCaffrey`, `A. St. Brown`) for crisp readability without horizontal overflow. Team defenses display standard 3-letter abbreviations (e.g. `MIN`, `BUF`).
-- **Bench Indicator `[B]`**: Whenever a player is on the bench, a compact amber `[B]` badge is rendered directly to the left of their points (e.g. `[B] +6.4 FPTS` or `[B] 18.2 FPTS`) across all three card types. Starters remain clean without an extra tag for a minimalist look.
-- **Full Roster Coverage**: Starters and bench players are tracked across all three cards with automated starter/bench status resolution.
+**Download:** get `NFL-Fantasy-HUD.dmg` from the
+[releases](https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases) and drag the app into *Applications*.
+If there is no release yet, build the app yourself (see [Development](#development)).
 
----
+The app isn't notarized by Apple, so macOS may refuse to open it. If you trust it, run this once:
 
-## 🍏 Native macOS Swift App & DMG Installer
-
-You can launch the HUD directly as a standalone, native Mac app:
-
-### 1. Launch App & DMG Installer
-- **DMG Package**: Open [`NFL-Fantasy-HUD.dmg`](file:///Users/jonas/Documents/GitHub/NFL-Fantasy-Live-Game-HUD/NFL-Fantasy-HUD.dmg) and drag `NFL Fantasy HUD.app` into your Applications folder. Includes a one-click `Fix_Gatekeeper.command` helper.
-- **Direct Launch**:
-```bash
-open "NFL Fantasy HUD.app"
-```
-
-### 2. Swift App Features:
-1. **Welcome / Setup Dialog**:
-   - **Sleeper League ID** input (pre-filled with default, dynamic live switching)
-   - **Newest Avatar & Data Preload**: Prioritizes custom league team avatars (`metadata.avatar`) and high-resolution Sleeper profile avatars concurrently at engine boot and dynamic league switch, with browser-side image preloading to prevent pop-in delay or image flicker.
-   - **Target Display Selection** (instantly switch between MacBook screen, external monitors, or projectors)
-   - **Matchup Layout Selection** (Automatic, Continuous Ticker, or Step-by-Step Shift for leagues of any size)
-   - **Animation Speed** (Normal, Fast, Slow)
-   - **Game Week Selection** (*Live / Auto* or specific *Week 1* to *Week 18*)
-   - **Highlight & Injury Toggles**: Checkboxes for Big Play Highlights, Highlight Audio FX, Live Injury Alerts, and Negative Injury Sound FX
-   - **Audio Theme Selectors with ▶ Preview**: Audition Fox Horn / RedZone / TD Siren / Brass Fanfare, or Whistle / Buzzer / Flatline / Vinyl Scratch directly before launching
-   - **Automatic dependency installation & self-healing backend launcher**
-2. **Transparent Ghost Top Bar Overlay**:
-   - Uses Apple's native hardware-accelerated **WebKit (`WKWebView`)**
-   - Ultra-low CPU overhead, zero Chromium bloat, smooth 60fps animations
-   - Stays on top of fullscreen video streams (YouTube, DAZN, GamePass, VLC)
-   - Click-through enabled: clicks pass seamlessly through the overlay to underlying video controls
-3. **Menu Bar Tray Icon (`🏈 HUD`)**:
-   - Shortcuts: `Cmd+H` (Toggle HUD visibility), `Cmd+S` (Setup Dialog), `Cmd+Q` (Quit)
-   - Target monitor switching submenu in real time.
-
----
-
-
----
-
-## 🚑 Live In-Game Injury Alerts & Negative Sound FX
-
-The HUD automatically monitors real-time injury feeds directly from the ESPN NFL API for every owned player across your fantasy league:
-
-1. **Owned Player In-Game Injury Detection**:
-   - Continuously cross-references active roster ownership with ESPN's live NFL injury reports.
-   - When any rostered player changes status to **Out (`O`)**, **Questionable (`Q`)**, **Doubtful (`D`)**, or **Injured Reserve (`IR`)**, an urgent **Injury Alert Banner** is pushed to the HUD spotlight queue.
-   - Displays player headshot, position, manager name with custom team glow, status badge, and injury diagnosis details.
-
-2. **Configurable Negative Sound FX**:
-   - **4 Negative Audio FX Themes**:
-     - `whistle_blow`: Referee penalty / injury whistle trill *(Default)*
-     - `buzzer_flat`: Low, heavy rejection / error buzzer
-     - `flatline`: Hospital telemetry pulse beeps ending in a heart monitor flatline
-     - `record_scratch`: DJ vinyl record scratch / abrupt halt
-   - Hardware-accelerated Web Audio API fallback ensures audio plays reliably with zero latency even when autoplay policies are restrictive.
-
-3. **Master Feature Toggles (App Menu, Status Tray & Setup Dialog)**:
-   - **Toggle Highlights (`ON` / `OFF`)**: Turn big-play highlight banners on or off dynamically without stopping the matchup ticker.
-   - **Toggle Injury Alerts (`ON` / `OFF`)**: Silence or enable injury notifications on demand.
-   - **Independent Audio Muting**: Enable/disable highlight fanfare or injury audio effects separately via Menu Bar, Status Bar, Dock Menu, or the Setup Dialog.
-
----
-
-## 🛠️ Rebuilding the App & Packaging DMG
-If you make modifications to the Swift codebase or backend:
-```bash
-# Rebuild native app bundle and update /Applications
-./build_mac_app.sh
-
-# Build DMG installer with drag-and-drop Applications shortcut
-./create_dmg.sh
-```
-
----
-
-## 🌐 Web & OBS Streaming Alternatives
-- **Control Center & Test Dashboard**: [http://localhost:8080/admin](http://localhost:8080/admin)
-- **OBS Browser Source**: `http://localhost:8080/overlay` (Width: `1920`, Height: `68`)
-
-### 3. macOS Gatekeeper (First-Time Opening)
-When downloading from GitHub Releases, macOS Gatekeeper may show a warning for unsigned open-source applications. To authorize the app, open Terminal and run:
 ```bash
 xattr -cr "/Applications/NFL Fantasy HUD.app"
 ```
-Or double-click `Fix_Gatekeeper.command` included on the DMG installer.
+
+## Getting started
+
+1. Open the app and go to the *League* tab.
+2. Choose the platform and enter your league ID, the number in the address of your league page:
+   - Sleeper: `sleeper.com/leagues/<League ID>`
+   - ESPN: `fantasy.espn.com/football/league?leagueId=<League ID>`
+3. Pick the screen in the *Display* tab, and highlights, injuries and sounds in the *Alerts* tab.
+4. Click *Save & Close*. The HUD appears at the top of the chosen screen.
+
+Every setting has an info button that explains it.
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Cmd+H` | Show or hide the HUD |
+| `Cmd+S` | Open the settings |
+| `Cmd+M` | Highlight sound on or off |
+| `Cmd+Q` | Quit |
+
+The shortcuts work while the app is active. Everything is also in its menu bar item.
+
+### Private ESPN leagues
+
+These need the cookies `espn_s2` and `SWID` of your ESPN login. Copy [`.env.example`](.env.example) to
+`~/Library/Application Support/NFL Fantasy HUD/.env`, fill in `ESPN_S2` and `ESPN_SWID`, and restart the app.
+Treat them like a password.
+
+### Browser and OBS
+
+While the app runs, the overlay is also available at `http://localhost:8080/overlay`, for example as an OBS browser
+source (1920 × 78). A control center with test alerts and demo leagues is at `http://localhost:8080/admin`.
+
+## Development
+
+The app is a Swift shell (`macos-app/`) that shows a web overlay (`static/`) and bundles a Python backend
+(`main.py`, `src/`). The backend polls Sleeper and ESPN and pushes changes to the overlay over a WebSocket.
+
+You need the Xcode command line tools, and Python 3 to run the backend from the repository.
+
+```bash
+# Build the app. Quits a running one and updates /Applications, if it is installed there
+./build_mac_app.sh
+
+# Only build it
+SKIP_INSTALL=1 ./build_mac_app.sh
+
+# Build the DMG
+./create_dmg.sh
+
+# Run the tests
+.venv/bin/python -m unittest discover tests
+```
+
+To try changes without building, quit the app and start `./run_backend.sh`. It sets up `.venv`, stops whatever uses
+port 8080 and serves the overlay at `http://localhost:8080/overlay`. If you then open the app, it uses this backend.
+
+Manager colors are defined in [`src/config.py`](src/config.py). The app icon is generated from
+[`static/app_icon.svg`](static/app_icon.svg) with `swift icon_generator.swift`.
+
+### Releases
+
+Add user-visible changes to [`CHANGELOG.md`](CHANGELOG.md) under "Unreleased". They decide the next version, so never
+edit `VERSION` by hand.
+
+```bash
+# Show the current and the next version
+scripts/release.sh
+
+# Update VERSION and CHANGELOG.md, commit and tag. Doesn't push
+scripts/release.sh auto
+```
+
+Pushing the tag lets GitHub Actions build the DMG and publish the release.
+
+## Support
+
+If the HUD makes your Sundays better, you can [buy me a coffee](https://buymeacoffee.com/jonasbratschi).
+
+This project is not affiliated with the NFL, Sleeper or ESPN.
