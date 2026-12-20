@@ -1,0 +1,15 @@
+name: Idea
+description: Suggest something new or better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing on your game day?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it look or work?
+      description: Sketches and screenshots are welcome.

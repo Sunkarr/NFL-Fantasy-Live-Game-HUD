@@ -1,0 +1,47 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: A screenshot helps. Hide the names of league members if they shouldn't be public.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the settings
+        2. ...
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Fantasy platform
+      options: [Sleeper, ESPN (public league), ESPN (private league)]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It is in the Credits tab of the settings.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: macOS 15.2 on an M2, HUD on a TV over HDMI
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        The last lines of `backend.log`, in `~/Library/Application Support/NFL Fantasy HUD` on a Mac and in
+        `%APPDATA%\NFL Fantasy HUD` on Windows. Remove everything personal, and never post `espn_s2` or `SWID`.
+      render: text
