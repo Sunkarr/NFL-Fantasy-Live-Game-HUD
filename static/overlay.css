@@ -1,12 +1,14 @@
 /* =============================================================================
    NFL Fantasy Live Game HUD — Clean Studio Overlay Stylesheet
-   Modern, distraction-free, rectangular broadcast overlay (100% solid, zero Vista glow)
+   Modern, distraction-free, rectangular broadcast overlay (solid dark background, manager colors with a subtle glow, readable on projectors)
    ============================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap');
 
 :root {
-  --hud-height: 64px;
+  --hud-height: 66px; /* The app window is 78px high */
+  --card-height: 54px;
+  --hud-gap: clamp(6px, 0.7vw, 14px);
   --bg-hud: #0b0e14;
   --bg-hud-gradient: none;
   --hud-backdrop-filter: none;
@@ -25,8 +27,8 @@
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --font-mono: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --score-weight: 600;
-  --avatar-border-width: 1.5px;
-  --score-bar-height: 2px;
+  --avatar-border-width: 2px;
+  --score-bar-height: 4px;
   --minutes-bar-height: 2px;
 }
 
@@ -67,8 +69,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(8px, 1.2vw, 20px);
-  gap: clamp(8px, 1vw, 16px);
+  padding: 0 clamp(6px, 0.6vw, 12px);
+  gap: var(--hud-gap);
   z-index: 2147483647;
   pointer-events: auto;
   transform: translateZ(0);
@@ -91,16 +93,28 @@ html, body {
 }
 
 .week-tag {
-  font-size: clamp(10px, 0.8vw, 12px);
-  font-weight: 700;
-  color: var(--color-text-muted);
-  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 9px;
+  gap: 4px;
+  color: var(--color-text-main);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  padding: 5px clamp(8px, 0.8vw, 11px);
   border-radius: var(--card-radius);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   white-space: nowrap;
-  text-transform: uppercase;
+}
+
+.week-tag-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
 }
 
 /* Sound Toggle Button */
@@ -152,7 +166,7 @@ html, body {
   justify-content: flex-start;
   flex: 1;
   height: 100%;
-  gap: clamp(6px, 0.9vw, 14px);
+  gap: var(--hud-gap);
   min-width: 0;
   position: relative;
   overflow: hidden;
@@ -166,7 +180,7 @@ html, body {
 .step-track {
   display: flex;
   align-items: center;
-  gap: clamp(6px, 0.9vw, 14px);
+  gap: var(--hud-gap);
   width: 100%;
   height: 100%;
   will-change: transform;
@@ -177,8 +191,8 @@ html, body {
 }
 
 .matchup-card.step-card {
-  flex: 0 0 calc((100% - 2 * clamp(6px, 0.9vw, 14px)) / 3);
-  width: calc((100% - 2 * clamp(6px, 0.9vw, 14px)) / 3);
+  flex: 0 0 calc((100% - 2 * var(--hud-gap)) / 3);
+  width: calc((100% - 2 * var(--hud-gap)) / 3);
   min-width: 0;
 }
 
@@ -192,21 +206,21 @@ html, body {
 .ticker-track {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--hud-gap);
   height: 100%;
   will-change: transform;
 }
 
 .matchup-card.ticker-card {
-  flex: 0 0 340px;
-  width: 340px;
-  min-width: 340px;
+  flex: 0 0 360px;
+  width: 360px;
+  min-width: 360px;
 }
 
 /* Matchup Card Structure */
 .matchup-card {
   flex: 1;
-  height: 50px;
+  height: var(--card-height);
   min-width: 0;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -214,7 +228,7 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 4px clamp(8px, 0.8vw, 12px) 4px;
+  padding: 4px clamp(8px, 0.7vw, 12px) 5px;
   box-shadow: var(--card-shadow);
   transition: background 0.2s ease, border-color 0.2s ease;
 }
@@ -238,7 +252,7 @@ html, body {
 .team-side {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   flex-shrink: 0;
   z-index: 1;
 }
@@ -261,12 +275,11 @@ html, body {
 
 /* Team Avatar with Clean Border */
 .team-avatar {
-  width: clamp(24px, 1.8vw, 28px);
-  height: clamp(24px, 1.8vw, 28px);
+  width: clamp(29px, 2.1vw, 32px);
+  height: clamp(29px, 2.1vw, 32px);
   border-radius: 50%;
   object-fit: cover;
-  border: 1.5px solid var(--team-color, #38bdf8);
-  box-shadow: none;
+  border: var(--avatar-border-width) solid var(--team-color, #38bdf8);
   flex-shrink: 0;
   background: #141a24;
   transition: border-color 0.25s ease;
@@ -277,8 +290,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 14px;
+  gap: 4px;
 }
 
 .rz-alert-container:empty {
@@ -286,12 +298,11 @@ html, body {
 }
 
 .rz-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
   animation: rz-dot-pulse-clean 1.8s ease-in-out infinite;
-  box-shadow: none;
 }
 
 .rz-badge-more {
@@ -299,14 +310,12 @@ html, body {
   align-items: center;
   justify-content: center;
   font-family: var(--font-family);
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
-  padding: 1.5px 5px 2px 5px;
+  padding: 2px 4px;
   border-radius: 4px;
   letter-spacing: -0.02em;
-  position: relative;
-  top: -1.5px;
   animation: rz-dot-pulse-clean 1.8s ease-in-out infinite;
 }
 
@@ -327,16 +336,17 @@ html, body {
 
 .team-score {
   font-family: var(--font-family);
-  font-size: clamp(12px, 1vw, 15px);
+  font-size: clamp(18px, 1.4vw, 23px);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  color: #e2e8f0;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #a9b6c9;
   transition: color 0.2s ease;
 }
 
 .team-score.leading {
-  color: #38bdf8;
+  color: #ffffff;
   font-weight: 700;
 }
 
@@ -345,10 +355,10 @@ html, body {
 }
 
 .vs-divider {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
+  line-height: 1;
   color: #64748b;
-  padding: 0 2px;
 }
 
 /* ==========================================================================
@@ -360,7 +370,7 @@ html, body {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
@@ -373,21 +383,24 @@ html, body {
 .matchup-bar.score-bar {
   height: var(--score-bar-height);
   background: rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
+  border-radius: 4px;
   display: flex;
-  overflow: hidden;
-  box-shadow: var(--card-shadow);
+  gap: 2px; /* Keeps similar manager colors apart */
 }
 
 .score-bar-left {
   height: 100%;
-  border-radius: 2px 0 0 2px;
+  border-radius: 4px 1px 1px 4px;
+  background: var(--team-color);
+  box-shadow: 0 0 5px -1px var(--team-color);
   transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
 }
 
 .score-bar-right {
   height: 100%;
-  border-radius: 0 2px 2px 0;
+  border-radius: 1px 4px 4px 1px;
+  background: var(--team-color);
+  box-shadow: 0 0 5px -1px var(--team-color);
   transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
 }
 
@@ -446,8 +459,8 @@ html, body {
    Highlight / Spotlight Pill (Dynamic Team Colors or Gray for FA)
    ========================================================================== */
 .highlight-queue-container {
-  width: clamp(260px, 24vw, 360px);
-  height: 50px;
+  width: clamp(300px, 25vw, 480px);
+  height: var(--card-height);
   flex-shrink: 0;
   position: relative;
   overflow: visible;
@@ -461,8 +474,8 @@ html, body {
   border-radius: var(--card-radius); /* 4px crisp rectangular */
   display: flex;
   align-items: center;
-  padding: 0 clamp(8px, 0.8vw, 14px);
-  gap: clamp(6px, 0.8vw, 10px);
+  padding: 0 clamp(8px, 0.7vw, 14px) 0 6px;
+  gap: clamp(8px, 0.7vw, 12px);
   position: absolute;
   top: 0;
   left: 0;
@@ -483,8 +496,14 @@ html, body {
   overflow: hidden;
   z-index: 10;
   position: absolute;
-  box-shadow: none;
+  box-shadow: 0 0 8px -2px var(--hl-glow-color);
   transition: border-color 0.25s ease;
+}
+
+/* Keeps the content clear of the timer line */
+.spotlight-pill.live-highlight,
+.spotlight-pill.live-injury {
+  padding-bottom: 4px;
 }
 
 .spotlight-pill.live-highlight.jiggling {
@@ -497,8 +516,8 @@ html, body {
 
 .spotlight-avatar-wrap {
   position: relative;
-  width: clamp(28px, 2.2vw, 34px);
-  height: clamp(28px, 2.2vw, 34px);
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
 }
 
@@ -507,21 +526,21 @@ html, body {
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  border: var(--avatar-border-width) solid var(--team-color, rgba(255, 255, 255, 0.25));
   background: #1e293b;
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .spotlight-pos-badge {
   position: absolute;
-  bottom: -2px;
-  right: -2px;
-  font-size: 8.5px;
+  bottom: -3px;
+  right: -5px;
+  font-size: 11px;
   font-weight: 800;
-  padding: 1px 3px;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 2px 3px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.88);
+  border: 1.5px solid var(--hl-accent-color, rgba(255, 255, 255, 0.3));
   line-height: 1;
   color: #ffffff;
 }
@@ -530,21 +549,9 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  gap: 0;
   min-width: 0;
   flex: 1;
-}
-
-.spotlight-top-tag {
-  font-size: clamp(8.5px, 0.7vw, 10px);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
 
 /* Active Roster Slot Badge (Starter vs Bench) */
@@ -580,21 +587,16 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-family);
-  font-variant-numeric: tabular-nums;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   color: #fbbf24;
   background: rgba(245, 158, 11, 0.22);
-  border: 1px solid rgba(245, 158, 11, 0.65);
-  border-radius: 3px;
-  height: 15px;
-  min-width: 15px;
-  padding: 0 3.5px;
-  margin: 0;
+  border: 1.5px solid rgba(245, 158, 11, 0.75);
+  border-radius: 4px;
+  height: 18px;
+  min-width: 18px;
+  padding: 0 4px;
   line-height: 1;
-  box-sizing: border-box;
-  letter-spacing: 0;
   flex-shrink: 0;
 }
 
@@ -605,44 +607,58 @@ html, body {
 
 .spotlight-player-name {
   font-family: var(--font-family);
-  font-size: clamp(12.5px, 0.95vw, 14px);
+  font-size: clamp(15.5px, 1.15vw, 19px);
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex: 1;
-  min-width: 0;
-  line-height: 1.2;
+  line-height: 1.3; /* Room for descenders, overflow is hidden */
 }
 
-/* Single-Line Right Items Group (Queue, Bench, Rank, Injury Type, Points) */
+/* Quiet second line: manager, kind of play or injured body part */
+.spotlight-meta-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #a9b6c9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Badges and points, side by side */
 .spotlight-right-items {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-  margin-left: auto;
 }
 
 /* Positional Rank Badge for Player Card (e.g. 👑 #1, #2) */
 .spotlight-rank-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-family: var(--font-family);
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
-  color: #f1f5f9;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 4px;
-  padding: 2px 6px;
+  height: 18px;
+  padding: 0 5px;
   line-height: 1;
-  letter-spacing: -0.01em;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.spotlight-rank-badge.is-top {
+  color: #ffd84d;
+  background: rgba(255, 200, 40, 0.16);
+  border-color: rgba(255, 200, 40, 0.65);
 }
 
 /* Dedicated Queue Counter Slot between Player Info & Score Badge */
@@ -650,17 +666,20 @@ html, body {
   display: none;
 }
 
-/* Queue Count Indicator (Shows how many more highlights are pending) */
+/* Number of pending alerts, on the corner of the player photo */
 .spotlight-queue-badge {
+  position: absolute;
+  top: -3px;
+  right: -6px;
   font-family: var(--font-family);
   font-variant-numeric: tabular-nums;
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
   color: #f1f5f9;
-  letter-spacing: 0.03em;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  padding: 2px 6px;
+  background: #334155;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  padding: 1px 3px;
   border-radius: 4px;
   white-space: nowrap;
   animation: pulse-queue 1.5s infinite ease-in-out;
@@ -668,66 +687,33 @@ html, body {
   flex-shrink: 0;
 }
 
-.spotlight-score-badge {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-  flex-shrink: 0;
-  min-width: 48px;
-}
-
 .spotlight-pts-value {
   font-family: var(--font-family);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(12px, 1vw, 15px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: clamp(19px, 1.45vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  text-align: right;
+  color: #ffffff;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
   white-space: nowrap;
-}
-
-.spotlight-pts-value .pts-number {
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
+  margin-left: 2px;
 }
 
 /* Highlight Point Badge Pop Animation */
 .spotlight-pill.live-highlight .spotlight-pts-value {
   animation: score-pts-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  padding: 2px 7px;
-  border-radius: 4px;
-  border: 1px solid var(--hl-accent-color, #00f0ff);
-  background: var(--hl-accent-bg, rgba(0, 240, 255, 0.16));
-  box-shadow: none;
-  color: #ffffff !important;
-}
-
-.spotlight-pill.live-highlight .spotlight-top-tag {
-  color: #ffffff !important;
-}
-
-.spotlight-pill.live-highlight .pts-sub {
-  color: #ffffff !important;
-  opacity: 0.9;
 }
 
 .pts-sub {
-  font-family: var(--font-family);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--color-text-dim);
+  letter-spacing: 0.02em;
+  color: #a9b6c9;
   line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  opacity: 0.85;
-  margin-left: 3px;
 }
 
 /* Highlight Countdown Timer Line */
@@ -735,7 +721,7 @@ html, body {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 2px;
+  height: 3px;
   width: 100%;
   animation: timer-shrink 10s linear forwards;
 }
@@ -917,22 +903,9 @@ html, body {
   background: var(--bg-card) !important;
   border-width: 1.5px !important;
   border-style: solid !important;
-  box-shadow: none !important;
+  overflow: hidden;
+  box-shadow: 0 0 8px -2px var(--hl-glow-color);
   animation: injury-entrance-pulse 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.spotlight-pill.live-injury .spotlight-top-tag {
-  color: #ffffff !important;
-  font-weight: 700;
-  text-shadow: none !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  opacity: 0.9;
-}
-
-.spotlight-pill.live-injury .spotlight-player-name {
-  color: #ffffff !important;
 }
 
 .injury-status-badge {
@@ -940,9 +913,10 @@ html, body {
   align-items: center;
   justify-content: center;
   font-family: var(--font-family);
-  font-size: clamp(9.5px, 0.8vw, 11px);
+  font-size: 12px;
   font-weight: 800;
-  padding: 2px 6px;
+  height: 18px;
+  padding: 0 5px;
   border-radius: 4px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -956,14 +930,12 @@ html, body {
   background: rgba(239, 68, 68, 0.35);
   border: 1.5px solid #ef4444;
   color: #fee2e2;
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
 }
 
 .injury-status-badge.status-ques {
   background: rgba(245, 158, 11, 0.35);
   border: 1.5px solid #f59e0b;
   color: #fef3c7;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
 }
 
 .injury-status-badge.status-doub,
@@ -971,26 +943,6 @@ html, body {
   background: rgba(249, 115, 22, 0.35);
   border: 1.5px solid #f97316;
   color: #ffedd5;
-  box-shadow: 0 0 12px rgba(249, 115, 22, 0.55);
-}
-
-.spotlight-injury-detail {
-  font-size: clamp(9px, 0.75vw, 10.5px);
-  color: #fca5a5;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 140px;
-  font-weight: 600;
-}
-
-.spotlight-pill.live-injury .spotlight-pts-value {
-  color: #fee2e2 !important;
-}
-
-.spotlight-pill.live-injury .pts-sub {
-  color: #fca5a5 !important;
-  opacity: 0.9;
 }
 
 @keyframes injury-entrance-pulse {

@@ -302,7 +302,7 @@ class NFLGameHUD {
     if (state.week && this.renderedWeek !== state.week) {
       this.renderedWeek = state.week;
       if (this.dom.weekTag) {
-        this.dom.weekTag.textContent = `WK ${state.week}`;
+        this.dom.weekTag.innerHTML = `<span class="week-tag-label">WK</span>${Number(state.week)}`;
       }
     }
 
@@ -534,7 +534,7 @@ class NFLGameHUD {
 
       const firstCard = track.children[0];
       const cardWidth = firstCard ? firstCard.getBoundingClientRect().width : 0;
-      const gap = 12;
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
       const shiftDistance = cardWidth + gap;
 
       track.classList.add('sliding');
@@ -641,7 +641,7 @@ class NFLGameHUD {
     card.innerHTML = `
       <div class="matchup-teams-row">
         <div class="team-side left">
-          <img class="team-avatar avatar-a" src="${teamA ? teamA.avatar_url : ''}" alt="${teamA ? teamA.manager_name : ''}" title="${teamA ? teamA.manager_name : ''}" style="border-color: ${colorA}; --team-color: ${colorA};" onerror="window.hud && window.hud.handleTeamAvatarError ? window.hud.handleTeamAvatarError(this) : (this.src='https://sleepercdn.com/images/v2/icons/player_default.webp')" />
+          <img class="team-avatar avatar-a" src="${teamA ? teamA.avatar_url : ''}" alt="${teamA ? teamA.manager_name : ''}" title="${teamA ? teamA.manager_name : ''}" style="--team-color: ${colorA};" onerror="window.hud && window.hud.handleTeamAvatarError ? window.hud.handleTeamAvatarError(this) : (this.src='https://sleepercdn.com/images/v2/icons/player_default.webp')" />
           <div class="rz-slot-a">${rzHtmlA}</div>
         </div>
 
@@ -657,14 +657,14 @@ class NFLGameHUD {
 
         <div class="team-side right">
           <div class="rz-slot-b">${rzHtmlB}</div>
-          <img class="team-avatar avatar-b" src="${teamB ? teamB.avatar_url : ''}" alt="${teamB ? teamB.manager_name : ''}" title="${teamB ? teamB.manager_name : ''}" style="border-color: ${colorB}; --team-color: ${colorB};" onerror="window.hud && window.hud.handleTeamAvatarError ? window.hud.handleTeamAvatarError(this) : (this.src='https://sleepercdn.com/images/v2/icons/player_default.webp')" />
+          <img class="team-avatar avatar-b" src="${teamB ? teamB.avatar_url : ''}" alt="${teamB ? teamB.manager_name : ''}" title="${teamB ? teamB.manager_name : ''}" style="--team-color: ${colorB};" onerror="window.hud && window.hud.handleTeamAvatarError ? window.hud.handleTeamAvatarError(this) : (this.src='https://sleepercdn.com/images/v2/icons/player_default.webp')" />
         </div>
       </div>
 
       <div class="matchup-bars-group">
         <div class="matchup-bar score-bar" title="Points: ${scoreA.toFixed(1)} vs ${scoreB.toFixed(1)}">
-          <div class="score-bar-left" style="width: ${pctScoreA}%; background: ${colorA}; --team-color: ${colorA};"></div>
-          <div class="score-bar-right" style="width: ${pctScoreB}%; background: ${colorB}; --team-color: ${colorB};"></div>
+          <div class="score-bar-left" style="width: ${pctScoreA}%; --team-color: ${colorA};"></div>
+          <div class="score-bar-right" style="width: ${pctScoreB}%; --team-color: ${colorB};"></div>
         </div>
 
         <div class="matchup-bar minutes-bar" title="Game Time: ${Math.round(minPlayedA)}m / ${totalMinA}m (${Math.round(minPctA * 100)}%) vs ${Math.round(minPlayedB)}m / ${totalMinB}m (${Math.round(minPctB * 100)}%)">
@@ -722,15 +722,10 @@ class NFLGameHUD {
       if (this.dom.highlightContainer) {
         this.dom.highlightContainer.innerHTML = `
           <div class="spotlight-pill mvp-pill pregame-pill">
-            <div class="spotlight-avatar-wrap" style="display: flex; align-items: center; justify-content: center; font-size: 16px; background: rgba(255,255,255,0.06); border-radius: 50%;">
+            <div class="spotlight-avatar-wrap" style="display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(255,255,255,0.06); border-radius: 50%;">
               🏈
             </div>
-            <span class="spotlight-player-name" style="color: #cbd5e1; font-size: 13px; font-weight: 600;">Awaiting Kickoff</span>
-            <div class="spotlight-right-items">
-              <span class="spotlight-pts-value" style="color: var(--color-text-dim); font-weight: 600;">
-                <span class="pts-number">0.0</span><span class="pts-sub" style="font-size: 9px; color: var(--color-text-dim); font-weight: 600;">FPTS</span>
-              </span>
-            </div>
+            <div class="spotlight-info"><span class="spotlight-player-name">Awaiting Kickoff</span></div>
           </div>
         `;
       }
@@ -797,8 +792,8 @@ class NFLGameHUD {
     const remaining = this.alertQueue ? this.alertQueue.length : (this.highlightQueue.length + this.injuryQueue.length);
     if (queueBadge) {
       if (remaining > 0) {
-        queueBadge.textContent = `+${remaining} IN QUEUE`;
-        queueBadge.style.display = 'inline-block';
+        queueBadge.textContent = `+${remaining}`;
+        queueBadge.style.display = '';
       } else {
         queueBadge.style.display = 'none';
       }
@@ -959,33 +954,46 @@ class NFLGameHUD {
     return event.color_accent || (event.is_user_team ? '#00f0ff' : '#94a3b8');
   }
 
+  // Shared layout of all spotlight cards: avatar | name above a quiet text line | badges and points
+  renderSpotlightCard(player, { cardClass, color, glow = color, border = color, badges = '', metaText = '', points, timerSec = 0 }) {
+    const remaining = this.alertQueue ? this.alertQueue.length : 0;
+    const isAlert = timerSec > 0;
+    this.dom.highlightContainer.innerHTML = `
+      <div class="spotlight-pill ${cardClass}" style="border-color: ${border}; --team-color: ${color}; --hl-accent-color: ${color}; --hl-glow-color: ${glow};">
+        <div class="spotlight-avatar-wrap">
+          <img class="spotlight-avatar" src="${player.headshot_url || 'https://sleepercdn.com/images/v2/icons/player_default.webp'}" alt="${this.escapeHtml(player.player_name)}" onerror="window.hud && window.hud.handleAvatarError(this, '${player.nfl_team || ""}', ${player.position === "DEF"})" />
+          <span class="spotlight-pos-badge">${this.escapeHtml(player.position || 'NFL')}</span>
+          ${isAlert ? `<span class="spotlight-queue-badge" id="spotlight-queue-badge" title="More alerts in queue" style="${remaining > 0 ? '' : 'display: none;'}">+${remaining}</span>` : ''}
+        </div>
+
+        <div class="spotlight-info">
+          <span class="spotlight-player-name">${this.escapeHtml(this.formatPlayerDisplayName(player.player_name, player.position, player.nfl_team))}</span>
+          <span class="spotlight-meta-text">${this.escapeHtml(metaText)}</span>
+        </div>
+
+        <div class="spotlight-right-items">
+          ${this.getBenchPrefix(player)}
+          ${badges}
+          <span class="spotlight-pts-value">
+            <span class="pts-number">${points}</span><span class="pts-sub">FPTS</span>
+          </span>
+        </div>
+        ${isAlert ? `<div class="spotlight-timer-bar" style="background: ${color}; animation: timer-shrink ${timerSec}s linear forwards;"></div>` : ''}
+      </div>
+    `;
+  }
+
   renderHighlightPill(hl, durationSec = 10) {
     if (!this.dom.highlightContainer) return;
 
-    const ownerColor = this.getOwnerColor(hl);
-    const remaining = this.alertQueue ? this.alertQueue.length : this.highlightQueue.length;
-    const showQueue = remaining > 0 ? '' : 'display: none;';
-
-    this.dom.highlightContainer.innerHTML = `
-      <div class="spotlight-pill live-highlight" style="border-color: ${ownerColor} !important; --hl-glow-color: ${ownerColor};">
-        <div class="spotlight-avatar-wrap">
-          <img class="spotlight-avatar" src="${hl.headshot_url}" alt="${hl.player_name}" style="border-color: ${ownerColor}; --team-color: ${ownerColor};" onerror="window.hud && window.hud.handleAvatarError(this, '${hl.nfl_team || ""}', ${hl.position === "DEF"})" />
-          <span class="spotlight-pos-badge" style="background: rgba(0, 0, 0, 0.85); border: 1.5px solid ${ownerColor}; color: #ffffff; font-weight: 900;">${hl.position}</span>
-        </div>
-
-        <span class="spotlight-player-name">${this.escapeHtml(this.formatPlayerDisplayName(hl.player_name, hl.position, hl.nfl_team))}</span>
-
-        <div class="spotlight-right-items">
-          <span class="spotlight-queue-badge" id="spotlight-queue-badge" style="${showQueue}">+${remaining} IN QUEUE</span>
-          ${this.getBenchPrefix(hl)}
-          <span class="spotlight-pts-value" style="color: #ffffff !important; border: 1px solid ${ownerColor} !important; background: ${this.hexToRgba(ownerColor, 0.25)} !important; font-weight: 600;">
-            <span class="pts-number">+${hl.delta_points.toFixed(1)}</span><span class="pts-sub" style="color: #ffffff !important; opacity: 0.9;">FPTS</span>
-          </span>
-        </div>
-
-        <div class="spotlight-timer-bar" style="background: ${ownerColor} !important; animation: timer-shrink ${durationSec}s linear forwards;"></div>
-      </div>
-    `;
+    const header = this.getHighlightHeaderInfo(hl);
+    this.renderSpotlightCard(hl, {
+      cardClass: 'live-highlight',
+      color: this.getOwnerColor(hl),
+      metaText: `${header.emoji} ${header.label}`,
+      points: `+${hl.delta_points.toFixed(1)}`,
+      timerSec: durationSec
+    });
   }
 
   renderIdleSpotlight(spotlight) {
@@ -995,32 +1003,19 @@ class NFLGameHUD {
     if (Math.round(pts * 100) === 0) return;
 
     const isFA = spotlight.is_free_agent;
-    const accentColor = spotlight.color_accent || (isFA ? '#94a3b8' : '#00f0ff');
-    
-    const pos = (spotlight.position || 'NFL').toUpperCase();
-    const rankNum = spotlight.rank || 1;
-    const rankText = `${pos} #${rankNum}`;
+    const color = spotlight.color_accent || (isFA ? '#94a3b8' : '#00f0ff');
+    const rank = spotlight.rank || 1;
 
-    this.dom.highlightContainer.innerHTML = `
-      <div class="spotlight-pill mvp-pill ${isFA ? 'is-free-agent' : ''}" style="border-color: ${this.hexToRgba(accentColor, 0.35)}; --hl-glow-color: ${this.hexToRgba(accentColor, 0.25)}; animation: pill-fade 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
-        <div class="spotlight-avatar-wrap">
-          <img class="spotlight-avatar" src="${spotlight.headshot_url}" alt="${spotlight.player_name}" style="border-color: ${accentColor}; --team-color: ${accentColor};" onerror="window.hud && window.hud.handleAvatarError(this, '${spotlight.nfl_team || ""}', ${spotlight.position === "DEF"})" />
-          <span class="spotlight-pos-badge" style="border-color: ${accentColor}; color: #ffffff; font-weight: 700; background: rgba(0, 0, 0, 0.85);">${spotlight.position}</span>
-        </div>
-
-        <span class="spotlight-player-name">${this.escapeHtml(this.formatPlayerDisplayName(spotlight.player_name, spotlight.position, spotlight.nfl_team))}</span>
-
-        <div class="spotlight-right-items">
-          ${this.getBenchPrefix(spotlight)}
-          <span class="spotlight-rank-badge">${rankText}</span>
-          <span class="spotlight-pts-value" style="color: #ffffff; font-weight: 600;">
-            <span class="pts-number">${pts.toFixed(1)}</span><span class="pts-sub" style="font-size: 9px; color: #ffffff; opacity: 0.85;">FPTS</span>
-          </span>
-        </div>
-      </div>
-    `;
+    this.renderSpotlightCard(spotlight, {
+      cardClass: `mvp-pill ${isFA ? 'is-free-agent' : ''}`,
+      color,
+      glow: this.hexToRgba(color, 0.4),
+      border: this.hexToRgba(color, 0.5),
+      badges: `<span class="spotlight-rank-badge ${rank === 1 ? 'is-top' : ''}">#${rank}</span>`,
+      metaText: spotlight.manager_name || (isFA ? 'Free Agent' : ''),
+      points: pts.toFixed(1)
+    });
   }
-
 
   // =========================================================================
   // Live Injury Alert System
@@ -1070,33 +1065,19 @@ class NFLGameHUD {
       statusClass = 'status-out';
     }
 
-    // Border and progressbar always match the fantasy owner color
-    const ownerColor = this.getOwnerColor(inj);
-    const pts = Number(inj.points || 0);
-    const shortName = this.formatPlayerDisplayName(inj.player_name, inj.position, inj.nfl_team);
-    const remaining = this.alertQueue ? this.alertQueue.length : 0;
-    const showQueue = remaining > 0 ? '' : 'display: none;';
+    // "Ankle (Questionable) - Left the game" -> "Ankle": the badge already shows the status.
+    // Without a known body part, the detail is only the status.
+    const detail = (inj.injury_detail || '').split(/ \(| - /)[0].trim();
+    const injuryPart = detail.toUpperCase() === rawStatus || detail.length > 24 ? '' : detail;
 
-    this.dom.highlightContainer.innerHTML = `
-      <div class="spotlight-pill live-injury" style="border-color: ${ownerColor} !important; --hl-glow-color: ${ownerColor};">
-        <div class="spotlight-avatar-wrap">
-          <img class="spotlight-avatar" src="${inj.headshot_url || 'https://sleepercdn.com/images/v2/icons/player_default.webp'}" alt="${inj.player_name}" style="border-color: ${ownerColor}; --team-color: ${ownerColor};" onerror="window.hud && window.hud.handleAvatarError(this, '${inj.nfl_team || ""}', ${inj.position === "DEF"})" />
-          <span class="spotlight-pos-badge" style="background: rgba(0, 0, 0, 0.85); border: 1.5px solid ${ownerColor}; color: #ffffff; font-weight: 800;">${inj.position || 'NFL'}</span>
-        </div>
-
-        <span class="spotlight-player-name">${this.escapeHtml(shortName)}</span>
-
-        <div class="spotlight-right-items">
-          <span class="spotlight-queue-badge" id="spotlight-queue-badge" style="${showQueue}">+${remaining} IN QUEUE</span>
-          <span class="injury-status-badge ${statusClass}">${this.escapeHtml(displayStatus)}</span>
-          <span class="spotlight-pts-value" style="color: #ffffff; font-weight: 600;">
-            <span class="pts-number">${pts.toFixed(1)}</span><span class="pts-sub" style="font-size: 9px; color: #ffffff; opacity: 0.85;">FPTS</span>
-          </span>
-        </div>
-
-        <div class="spotlight-timer-bar" style="background: ${ownerColor} !important; animation: timer-shrink ${durationSec}s linear forwards;"></div>
-      </div>
-    `;
+    this.renderSpotlightCard(inj, {
+      cardClass: 'live-injury',
+      color: this.getOwnerColor(inj),
+      badges: `<span class="injury-status-badge ${statusClass}">${displayStatus}</span>`,
+      metaText: injuryPart || inj.manager_name || '',
+      points: Number(inj.points || 0).toFixed(1),
+      timerSec: durationSec
+    });
   }
 
   getInjurySoundUrl() {
