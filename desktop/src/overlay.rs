@@ -109,7 +109,7 @@ pub fn create(app: &AppHandle, url: &str, monitor: &Monitor) -> tauri::Result<We
 /// Tauri can only create plain windows, so the class of the finished window is changed
 #[cfg(target_os = "macos")]
 fn make_panel(window: &WebviewWindow) -> tauri::Result<()> {
-    use objc2::{runtime::AnyObject, ClassType};
+    use objc2::{ffi::object_setClass, runtime::AnyObject, ClassType};
     use objc2_app_kit::NSWindowStyleMask;
 
     let target = window.clone();
@@ -122,7 +122,8 @@ fn make_panel(window: &WebviewWindow) -> tauri::Result<()> {
         }
         // SAFETY: both classes are subclasses of NSWindow and the new one doesn't need more memory.
         // The window exists until the app ends, and nothing uses Tauri's own window class after this.
-        unsafe { AnyObject::set_class(object, OverlayPanel::class()) };
+        // Not AnyObject::set_class: in debug builds it panics unless both classes have exactly the same size.
+        unsafe { object_setClass(std::ptr::from_ref(object).cast_mut(), OverlayPanel::class()) };
         ns_window.setStyleMask(ns_window.styleMask() | NSWindowStyleMask::NonactivatingPanel);
         ns_window.setHidesOnDeactivate(false);
         // Cmd+H hides the settings, but not the HUD
