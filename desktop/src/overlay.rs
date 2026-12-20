@@ -47,7 +47,10 @@ pub fn place(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
         let Some(main_screen) = NSScreen::screens(main_thread).firstObject() else { return };
         let y = main_screen.frame().size.height - position.y - HEIGHT;
         let frame = NSRect::new(NSPoint::new(position.x, y), NSSize::new(width, HEIGHT));
-        ns_window.orderFrontRegardless();
+        // Ordering a hidden window to the front would show it
+        if ns_window.isVisible() {
+            ns_window.orderFrontRegardless();
+        }
         // Last, because macOS moves the window below the menu bar while its level is still a normal one
         ns_window.setFrame_display(frame, true);
     })

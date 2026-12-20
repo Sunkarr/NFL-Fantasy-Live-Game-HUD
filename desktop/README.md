@@ -10,6 +10,9 @@ It can't yet: settings (use the control center), saved settings, sound preview, 
 On macOS it has no Dock icon, because a plain window only floats above fullscreen apps of others that way. The Swift
 app avoids this with an `NSPanel`.
 
+The menu is the only way to control the app. Tools like Hidden Bar can hide its icon, then the app can only be stopped
+from the terminal. The real app needs a second way in, such as the settings window of the Swift app.
+
 ## Run it
 
 You need [Rust](https://rustup.rs) and the `.venv` that `../run_backend.sh` creates.
