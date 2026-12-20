@@ -1,24 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Source of the app icon. Run "swift icon_generator.swift" after changing it. -->
+  <!-- Source of the app icon. Run scripts/generate_icons.sh after changing it. -->
   <defs>
     <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="256" y1="45" x2="256" y2="467">
       <stop offset="0" stop-color="#FF7A0D"/>
       <stop offset="1" stop-color="#E04705"/>
     </linearGradient>
-    <!-- Stripes and laces are cut out of the ball, so the background shows through -->
-    <mask id="cut" maskUnits="userSpaceOnUse" x="-256" y="-256" width="512" height="512">
-      <rect x="-256" y="-256" width="512" height="512" fill="#fff"/>
-      <g fill="none" stroke="#000" stroke-linecap="round">
-        <path stroke-width="14" d="M-104 -130Q-74 0 -104 130M104 -130Q74 0 104 130"/>
-        <path stroke-width="13" d="M-52 0H52M-36 -22V22M-12 -22V22M12 -22V22M36 -22V22"/>
-      </g>
-    </mask>
+    <path id="ball" d="M0 -82C56.3 -82 128 -19.7 128 0C128 19.7 56.3 82 0 82C-56.3 82 -128 19.7 -128 0C-128 -19.7 -56.3 -82 0 -82Z"/>
+    <clipPath id="inside"><use href="#ball"/></clipPath>
   </defs>
-  <rect x="45" y="45" width="422" height="422" rx="94" fill="url(#bg)"/>
-  <rect x="46" y="46" width="420" height="420" rx="93" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2"/>
-  <g transform="translate(256 256) rotate(-38) scale(1.08)">
-    <g mask="url(#cut)">
-      <path fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round" d="M-156 0C-112 -52 -56 -86 0 -86S112 -52 156 0C112 52 56 86 0 86S-112 52 -156 0Z"/>
-    </g>
+  <rect x="45" y="45" width="422" height="422" rx="90" fill="url(#bg)"/>
+  <rect x="45" y="45" width="422" height="422" rx="90" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2"/>
+  <g transform="translate(256 256) rotate(-42)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path clip-path="url(#inside)" stroke-width="16" d="M-68 -94.3Q-46 0 -68 94.3M68 -94.3Q46 0 68 94.3"/>
+    <use href="#ball" stroke-width="19"/>
+    <path stroke-width="13" d="M-46 -17Q0 -25 46 -17"/>
+    <path stroke-width="11.5" d="M-33.5 -6.1L-30.5 -32.1M-17.5 -7.5L-14.5 -33.5M-1.5 -8L1.5 -34M14.5 -7.5L17.5 -33.5M30.5 -6.1L33.5 -32.1"/>
   </g>
 </svg>

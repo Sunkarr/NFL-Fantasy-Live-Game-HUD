@@ -105,7 +105,7 @@ This backend also has a test board with test alerts and demo leagues at `http://
 include it.
 
 Manager colors are defined in [`src/config.py`](src/config.py). The app icon is generated from
-[`static/app_icon.svg`](static/app_icon.svg) with `swift icon_generator.swift`.
+[`static/app_icon.svg`](static/app_icon.svg) with `scripts/generate_icons.sh`.
 
 ### Releases
 
