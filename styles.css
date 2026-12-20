@@ -224,23 +224,57 @@ nav {
     transform: translateY(0);
 }
 
-.btn-primary {
+/* One pill with a half for each system */
+.split-btn {
+    display: flex;
+    border-radius: 100px;
     background: var(--accent-gradient);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 4px 20px var(--accent-glow);
+    overflow: hidden;
+    transition: box-shadow 0.4s var(--ease);
 }
 
-.btn-primary:hover {
+.split-btn:hover {
     box-shadow: 0 8px 30px rgba(255, 106, 13, 0.45);
 }
 
-.btn-secondary {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.16);
+.split-half {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 11px 24px;
+    color: white;
+    text-align: left;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1.05rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.3s ease;
 }
 
-.btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+.split-half + .split-half {
+    border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.split-half:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.split-half:focus-visible {
+    outline-color: white;
+    outline-offset: -4px;
+    border-radius: 100px;
+}
+
+.split-half small {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 500;
 }
 
 .btn-coffee {
@@ -255,7 +289,7 @@ nav {
 }
 
 /* Download buttons have no link yet. Adding a href makes them normal links */
-.btn:not([href]) {
+.split-half:not([href]) {
     cursor: default;
 }
 
@@ -491,7 +525,7 @@ nav {
     display: flex;
     align-items: center;
     gap: 0.9em;
-    width: 22em;
+    width: 24em;
     flex-shrink: 0;
     height: 4.2em;
     padding: 0 0.9em 0 0.5em;
@@ -513,10 +547,11 @@ nav {
     background: #1e293b;
 }
 
-.hud-photo svg {
+.hud-photo img {
     width: 100%;
     height: 100%;
     border-radius: 50%;
+    object-fit: cover;
     display: block;
 }
 
@@ -537,8 +572,14 @@ nav {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.35em;
+    gap: 0.1em;
     white-space: nowrap;
+}
+
+.hud-who > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
 }
 
 .hud-who strong {
@@ -624,13 +665,11 @@ nav {
 }
 
 /* Reading the HUD */
+/* Wider than the other sections, so that the bar has room */
 .hud-section {
-    padding-top: 20px;
-    padding-bottom: 60px;
-}
-
-.hud-section .section-header {
-    margin-bottom: 40px;
+    max-width: 1400px;
+    padding-top: 60px;
+    padding-bottom: 100px;
 }
 
 .hud-frame {
@@ -641,29 +680,31 @@ nav {
 }
 
 .hud-frame .hud {
-    font-size: 12px;
+    font-size: 13px;
+    height: 6em;
+    gap: 1em;
+    padding: 0 1em;
     border-bottom: 0;
 }
 
-.hud-frame .hud-card {
-    width: 19em;
-}
-
-.hud-frame .hud-scores {
-    font-size: 1.45em;
+.example-note {
+    margin: 14px 0 0;
+    font-size: 0.8rem;
+    text-align: center;
 }
 
 .legend {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 36px 32px;
-    margin-top: 48px;
+    gap: 56px 64px;
+    max-width: 1200px;
+    margin: 72px auto 0;
 }
 
 .legend-item {
     display: grid;
-    grid-template-columns: 92px 1fr;
-    gap: 18px;
+    grid-template-columns: 112px 1fr;
+    gap: 24px;
     align-items: center;
 }
 
@@ -672,7 +713,7 @@ nav {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    height: 56px;
+    height: 72px;
     font-size: 14px;
     font-variant-numeric: tabular-nums;
     background: var(--hud-card);
@@ -688,6 +729,7 @@ nav {
 
 .legend dd strong {
     display: block;
+    margin-bottom: 2px;
     color: var(--text-primary);
     font-weight: 600;
 }
@@ -782,7 +824,8 @@ nav {
 }
 
 .feature-visual .hud-card {
-    width: 86%;
+    font-size: 10px;
+    width: 25em;
     height: 4.6em;
 }
 
@@ -807,9 +850,8 @@ nav {
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(90deg, transparent 60%, rgba(239, 68, 68, 0.22) 60%),
         repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(255, 255, 255, 0.13) calc(10% - 1px) 10%),
-        #0c2016;
+        linear-gradient(90deg, #0c2016 60%, #4a1418 60%);
 }
 
 .redzone i {
@@ -820,6 +862,21 @@ nav {
     background: var(--team);
     box-shadow: 0 0 12px var(--team);
     animation: drive 5s var(--ease) infinite backwards;
+}
+
+/* The dots of the first tile light up when the players reach the red zone */
+.dots-sync .hud-dots i {
+    animation: light-up 5s ease infinite backwards;
+}
+
+.dots-sync .hud-dots.right i {
+    animation-delay: 0.4s;
+}
+
+@keyframes light-up {
+    0%, 16% { opacity: 0; }
+    24%, 90% { opacity: 1; box-shadow: 0 0 8px var(--team); }
+    100% { opacity: 0; }
 }
 
 @keyframes drive {
@@ -895,8 +952,34 @@ nav {
     margin-bottom: 56px;
 }
 
-.install-card .section-header p {
-    font-size: 1rem;
+.os-toggle {
+    display: inline-flex;
+    margin-top: 12px;
+    padding: 4px;
+    border: 1px solid var(--card-border);
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.os-toggle button {
+    min-width: 112px;
+    padding: 8px 20px;
+    border: 0;
+    border-radius: 100px;
+    background: none;
+    color: var(--text-secondary);
+    font: 600 0.95rem var(--font-main);
+    cursor: pointer;
+    transition: color 0.3s ease, background 0.3s ease;
+}
+
+.os-toggle button:hover {
+    color: var(--text-primary);
+}
+
+.os-toggle button[aria-selected="true"] {
+    background: var(--accent-gradient);
+    color: white;
 }
 
 .install-steps {
@@ -1089,21 +1172,20 @@ nav {
     50% { background-color: transparent; }
 }
 
-/* Support */
-.support-section {
-    padding-bottom: 110px;
-    text-align: center;
-}
-
-.support-section p {
-    margin-bottom: 28px;
-}
-
 /* Footer */
 footer {
     text-align: center;
     padding: 40px 0;
     border-top: 1px solid var(--card-border);
+}
+
+footer .credits {
+    margin-top: 16px;
+    font-size: 0.75rem;
+}
+
+.credits a {
+    color: inherit;
 }
 
 footer p {
@@ -1127,9 +1209,15 @@ footer p {
 
 /* Responsive */
 @media (min-width: 1121px) {
-    /* Both download buttons have the same width */
+    /* Both buttons have the same width */
     .cta-group {
         display: inline-grid;
+    }
+}
+
+@media (max-width: 1359px) {
+    .hud-frame .m3 {
+        display: none;
     }
 }
 
@@ -1157,10 +1245,6 @@ footer p {
 
     .tv {
         transform: none;
-    }
-
-    .hud-frame .m3 {
-        display: none;
     }
 
     .features-grid,
@@ -1232,7 +1316,12 @@ footer p {
     }
 
     .tv .hud-card {
-        width: 19em;
+        width: 23.5em;
+        gap: 0.7em;
+    }
+
+    .tv .hud-scores {
+        font-size: 1.35em;
     }
 
     .hud-frame .hud {
@@ -1247,8 +1336,20 @@ footer p {
 }
 
 @media (max-width: 374px) {
+    .split-half {
+        padding: 11px 12px;
+    }
+
+    .feature-visual .hud-match {
+        font-size: 9px;
+    }
+
+    .hud-frame .hud-week {
+        display: none;
+    }
+
     .tv .hud {
-        font-size: 5.8px;
+        font-size: 5.2px;
     }
 
     .hud-frame .hud {

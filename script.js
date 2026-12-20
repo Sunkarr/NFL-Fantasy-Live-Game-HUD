@@ -14,9 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- HUD simulation: the card changes and a touchdown moves the first matchup ---
     const cards = [
-        { team: 'var(--cyan)', pos: 'QB', name: 'M. Carter', meta: 'Team A', tag: '#1', tagClass: 'rank', points: 25.0 },
-        { team: 'var(--amber)', pos: 'WR', name: 'D. Brooks', meta: '🏈 TOUCHDOWN', points: '+6.4', alert: true, scores: true },
-        { team: 'var(--purple)', pos: 'RB', name: 'T. Hayes', meta: 'Ankle', tag: 'QUES', tagClass: 'ques', points: 13.6, alert: true }
+        { team: 'var(--cyan)', pos: 'QB', photo: 'allen', name: 'J. Allen', meta: 'Team A', tag: '#1', tagClass: 'rank', points: 25.0 },
+        { team: 'var(--amber)', pos: 'WR', photo: 'chase', name: 'J. Chase', meta: '🏈 TOUCHDOWN', points: '+6.4', alert: true, scores: true },
+        { team: 'var(--purple)', pos: 'RB', photo: 'mccaffrey', name: 'C. McCaffrey', meta: 'Ankle', tag: 'QUES', tagClass: 'ques', points: 13.6, alert: true }
     ];
     const start = { a: 115.3, b: 119.8 };
     const huds = document.querySelectorAll('[data-live]');
@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const el = hud.querySelector('.hud-card');
         el.style.setProperty('--team', card.team);
         el.querySelector('.hud-photo b').textContent = card.pos;
+        el.querySelector('.hud-photo img').src = `img/players/${card.photo}.jpg`;
         el.querySelector('.hud-who strong').textContent = card.name;
         el.querySelector('.hud-who span').textContent = card.meta;
         const tag = el.querySelector('.hud-tag');
@@ -124,10 +125,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 2000);
     });
 
-    // Show the install steps after a click on the Mac download, once it has a link
-    document.getElementById('download-mac').addEventListener('click', (event) => {
-        if (event.currentTarget.hasAttribute('href')) {
+    // --- Install steps for Mac or Windows ---
+    const tabs = [...document.querySelectorAll('.os-toggle [role="tab"]')];
+
+    function selectTab(tab) {
+        tabs.forEach(other => {
+            const selected = other === tab;
+            other.setAttribute('aria-selected', selected);
+            other.tabIndex = selected ? 0 : -1;
+            document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
+        });
+    }
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => selectTab(tab));
+        tab.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            const next = tabs[(index + 1) % tabs.length];
+            selectTab(next);
+            next.focus();
+        });
+    });
+
+    if (/Windows/.test(navigator.userAgent)) selectTab(document.getElementById('tab-windows'));
+
+    // Show the matching install steps after a click on a download, once it has a link
+    ['mac', 'windows'].forEach(os => {
+        document.getElementById(`download-${os}`).addEventListener('click', (event) => {
+            if (!event.currentTarget.hasAttribute('href')) return;
+            selectTab(document.getElementById(`tab-${os}`));
             document.getElementById('install-guide').scrollIntoView();
-        }
+        });
     });
 });

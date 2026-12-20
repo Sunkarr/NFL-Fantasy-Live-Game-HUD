@@ -48,18 +48,26 @@
                 <p>A slim overlay on top of any NFL stream. Scores, big plays and injuries from your league, made for game days on a TV or projector.</p>
 
                 <div class="cta-group">
-                    <!-- No links yet: add href and remove role and aria-disabled when the downloads are ready -->
-                    <a class="btn btn-primary" id="download-mac" role="link" aria-disabled="true" title="Coming soon">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+                    <!-- No links yet: add href and remove role, aria-disabled and title when the downloads are ready -->
+                    <div class="split-btn">
+                        <a class="split-half" id="download-mac" role="link" aria-disabled="true" title="Coming soon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+                            </svg>
+                            <span><small>Download for</small> Mac</span>
+                        </a>
+                        <a class="split-half" id="download-windows" role="link" aria-disabled="true" title="Coming soon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M1 1h10.5v10.5H1zM12.5 1H23v10.5H12.5zM1 12.5h10.5V23H1zM12.5 12.5H23V23H12.5z"/>
+                            </svg>
+                            <span><small>Download for</small> Windows</span>
+                        </a>
+                    </div>
+                    <a href="https://buymeacoffee.com/jonasbratschi" target="_blank" rel="noopener" class="btn btn-coffee">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/>
                         </svg>
-                        Download for Mac
-                    </a>
-                    <a class="btn btn-secondary" id="download-windows" role="link" aria-disabled="true" title="Coming soon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M1 1h10.5v10.5H1zM12.5 1H23v10.5H12.5zM1 12.5h10.5V23H1zM12.5 12.5H23V23H12.5z"/>
-                        </svg>
-                        Download for Windows
+                        Buy me a coffee
                     </a>
                 </div>
                 <p class="sub-cta">Downloads are coming soon. The Mac version requires Apple Silicon and macOS 11 or later.</p>
@@ -108,8 +116,8 @@
                             <div class="time-bar"><span style="width: 35%"></span><span style="width: 30%"></span></div>
                         </div>
                         <div class="hud-card" style="--team: var(--cyan)">
-                            <div class="hud-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.4" fill="#94a3b8"/><path d="M3 24c0-6 4-9 9-9s9 3 9 9z" fill="#64748b"/></svg><b>QB</b></div>
-                            <div class="hud-who"><strong>M. Carter</strong><span>Team A</span></div>
+                            <div class="hud-photo"><img src="img/players/allen.jpg" alt="" width="96" height="96"><b>QB</b></div>
+                            <div class="hud-who"><strong>J. Allen</strong><span>Team A</span></div>
                             <span class="hud-tag rank">#1</span>
                             <span class="hud-points">25.0</span>
                         </div>
@@ -156,13 +164,14 @@
                     <div class="time-bar"><span style="width: 43%"></span><span style="width: 28%"></span></div>
                 </div>
                 <div class="hud-card" style="--team: var(--cyan)">
-                    <div class="hud-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.4" fill="#94a3b8"/><path d="M3 24c0-6 4-9 9-9s9 3 9 9z" fill="#64748b"/></svg><b>QB</b></div>
-                    <div class="hud-who"><strong>M. Carter</strong><span>Team A</span></div>
+                    <div class="hud-photo"><img src="img/players/allen.jpg" alt="" width="96" height="96"><b>QB</b></div>
+                    <div class="hud-who"><strong>J. Allen</strong><span>Team A</span></div>
                     <span class="hud-tag rank">#1</span>
                     <span class="hud-points">25.0</span>
                 </div>
                 </div>
             </div>
+            <p class="example-note">Example data, not real scores or injuries.</p>
             <dl class="legend">
                 <div class="legend-item">
                     <dt aria-hidden="true"><span class="hud-scores"><span class="leading">126</span><i>·</i><span>121</span></span></dt>
@@ -199,12 +208,12 @@
             </div>
             <div class="features-grid fade-in">
                 <div class="feature-tile">
-                    <div class="feature-visual" aria-hidden="true">
+                    <div class="feature-visual dots-sync" aria-hidden="true">
                         <div class="hud-match ">
                             <div class="hud-teams">
-                                <span class="hud-avatar" style="--team: var(--cyan)">A</span>
+                                <span class="hud-avatar" style="--team: var(--cyan)">A</span><span class="hud-dots" style="--team: var(--cyan)"><i></i></span>
                                 <span class="hud-scores"><span class="leading">126.8</span><i>·</i><span>121.7</span></span>
-                                <span class="hud-avatar" style="--team: var(--pink)">B</span>
+                                <span class="hud-dots right" style="--team: var(--pink)"><i></i></span><span class="hud-avatar" style="--team: var(--pink)">B</span>
                             </div>
                             <div class="score-bar bar-shift"><span style="--team: var(--cyan); width: 51.0%"></span><span style="--team: var(--pink); width: 49.0%"></span></div>
                             <div class="time-bar"><span style="width: 35%"></span><span style="width: 30%"></span></div>
@@ -216,7 +225,7 @@
                 <div class="feature-tile">
                     <div class="feature-visual redzone" aria-hidden="true">
                         <i style="--team: var(--cyan); --to: 82%; top: 28%"></i>
-                        <i style="--team: var(--amber); --to: 70%; top: 62%; animation-delay: 0.4s"></i>
+                        <i style="--team: var(--pink); --to: 70%; top: 62%; animation-delay: 0.4s"></i>
                     </div>
                     <h3>Red Zone</h3>
                     <p>A dot lights up for each starter whose team is in the red zone, so you know when to look up.</p>
@@ -224,8 +233,8 @@
                 <div class="feature-tile">
                     <div class="feature-visual" aria-hidden="true">
                         <div class="hud-card" style="--team: var(--amber)">
-                            <div class="hud-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.4" fill="#94a3b8"/><path d="M3 24c0-6 4-9 9-9s9 3 9 9z" fill="#64748b"/></svg><b>WR</b></div>
-                            <div class="hud-who"><strong>D. Brooks</strong><span>🏈 TOUCHDOWN</span></div>
+                            <div class="hud-photo"><img src="img/players/chase.jpg" alt="" width="96" height="96"><b>WR</b></div>
+                            <div class="hud-who"><strong>J. Chase</strong><span>🏈 TOUCHDOWN</span></div>
                             <span class="hud-tag" hidden></span>
                             <span class="hud-points">+6.4</span>
                             <div class="hud-timer"></div>
@@ -237,8 +246,8 @@
                 <div class="feature-tile">
                     <div class="feature-visual" aria-hidden="true">
                         <div class="hud-card" style="--team: var(--purple)">
-                            <div class="hud-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.4" fill="#94a3b8"/><path d="M3 24c0-6 4-9 9-9s9 3 9 9z" fill="#64748b"/></svg><b>RB</b></div>
-                            <div class="hud-who"><strong>T. Hayes</strong><span>Ankle</span></div>
+                            <div class="hud-photo"><img src="img/players/mccaffrey.jpg" alt="" width="96" height="96"><b>RB</b></div>
+                            <div class="hud-who"><strong>C. McCaffrey</strong><span>Ankle</span></div>
                             <span class="hud-tag ques">QUES</span>
                             <span class="hud-points">13.6</span>
                         </div>
@@ -280,8 +289,12 @@
             <div class="glass-card install-card">
                 <div class="section-header">
                     <h2>How to Install</h2>
-                    <p>These steps are for the Mac. The Windows steps will follow with the Windows version.</p>
+                    <div class="os-toggle" role="tablist" aria-label="Operating system">
+                        <button type="button" role="tab" id="tab-mac" aria-controls="steps-mac" aria-selected="true">Mac</button>
+                        <button type="button" role="tab" id="tab-windows" aria-controls="steps-windows" aria-selected="false" tabindex="-1">Windows</button>
+                    </div>
                 </div>
+                <div id="steps-mac" role="tabpanel" aria-labelledby="tab-mac">
                 <div class="install-steps">
                     <div class="step-item">
                         <span class="step-number">1</span>
@@ -317,6 +330,24 @@
                         <div id="terminal-new-prompt" hidden><span class="terminal-prompt">you@macbook ~ %</span> <span class="terminal-cursor"></span></div>
                     </div>
                 </div>
+                </div>
+                <div class="install-steps" id="steps-windows" role="tabpanel" aria-labelledby="tab-windows" hidden>
+                    <div class="step-item">
+                        <span class="step-number">1</span>
+                        <h3>Download ZIP</h3>
+                        <p>Click <strong>Download for Windows</strong> above to get the latest version. There is no installer.</p>
+                    </div>
+                    <div class="step-item">
+                        <span class="step-number">2</span>
+                        <h3>Unpack the Folder</h3>
+                        <p>Right-click the ZIP, choose <strong>Extract All</strong> and keep all files of the folder together.</p>
+                    </div>
+                    <div class="step-item">
+                        <span class="step-number">3</span>
+                        <h3>Start the App</h3>
+                        <p>Open <code>NFL Fantasy HUD.exe</code>. The app isn't signed, so SmartScreen may warn. If you trust it, click <strong>More info</strong> and <strong>Run anyway</strong>.</p>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -348,23 +379,13 @@
                 </div>
             </div>
         </section>
-
-        <section class="support-section container fade-in">
-            <h2>Enjoying Your Sundays?</h2>
-            <p>If the HUD makes them better, you can support the project.</p>
-            <a href="https://buymeacoffee.com/jonasbratschi" target="_blank" rel="noopener" class="btn btn-coffee">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/>
-                </svg>
-                Buy me a coffee
-            </a>
-        </section>
     </main>
 
     <footer>
         <div class="container">
             <p>&copy; 2026 Jonas Bratschi. Built with passion.</p>
-            <p>Not affiliated with the NFL, Sleeper or ESPN.</p>
+            <p>Not affiliated with the NFL, its players, Sleeper or ESPN.</p>
+            <p class="credits">Photos, cropped: <a href="https://commons.wikimedia.org/wiki/File:Josh_Allen_SEPT2021_(cropped2).jpg">Josh Allen</a> by All-Pro Reels (<a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Ja%27Marr_Chase.jpg">Ja&#x27;Marr Chase</a> by All-Pro Reels (<a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a>), <a href="https://commons.wikimedia.org/wiki/File:Christian_McCaffrey_2019.jpg">Christian McCaffrey</a> by All-Pro Reels (<a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a>).</p>
         </div>
     </footer>
 
