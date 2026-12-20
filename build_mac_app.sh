@@ -12,20 +12,26 @@ CONTENTS_DIR="${BUNDLE_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 
-# 1. Terminate running instances before building
-echo "🔍 Checking for running instances of ${APP_NAME}..."
-pkill -f "${APP_NAME}" 2>/dev/null || true
-sleep 0.5
-
-# 2. Read version from version.txt
-VERSION_FILE="$(dirname "$0")/version.txt"
-if [ -f "$VERSION_FILE" ]; then
-    APP_VERSION=$(cat "$VERSION_FILE" | tr -d '[:space:]')
-else
-    APP_VERSION="1.0.0"
+# 1. Terminate running instances before building (SKIP_INSTALL=1 only builds the bundle: it leaves
+#    running instances and /Applications alone)
+if [ -z "${SKIP_INSTALL:-}" ]; then
+    echo "🔍 Checking for running instances of ${APP_NAME}..."
+    pkill -f "${APP_NAME}" 2>/dev/null || true
+    sleep 0.5
 fi
 
-echo "🔨 Building Native macOS Swift App: ${APP_NAME} (v${APP_VERSION})..."
+# 2. Version: VERSION is maintained by scripts/release.sh, the build number is the number of commits.
+#    Builds that aren't exactly the tagged release also carry their commit, shown in the Credits tab.
+cd "$(dirname "$0")"
+APP_VERSION="$(tr -d '[:space:]' < VERSION)"
+BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+DIRTY="$(git status --porcelain -uno -- . ':!data/players_cache.json' 2>/dev/null || true)"
+DEV_COMMIT=""
+if [ -n "$DIRTY" ] || ! git tag --points-at HEAD 2>/dev/null | grep -qx "v${APP_VERSION}"; then
+    DEV_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)${DIRTY:+-dirty}"
+fi
+
+echo "🔨 Building Native macOS Swift App: ${APP_NAME} (v${APP_VERSION}, build ${BUILD_NUMBER}${DEV_COMMIT:+, dev ${DEV_COMMIT}})..."
 
 # Clean old build
 rm -rf "${BUNDLE_DIR}"
@@ -43,8 +49,20 @@ if [ -d "static/sounds" ]; then
     cp -R static/sounds/* "${RESOURCES_DIR}/sounds/"
 fi
 
+# Bundle the backend with its own Python. Data that changes goes to
+# ~/Library/Application Support/NFL Fantasy HUD, data/ only holds the initial player list.
+echo "🐍 Bundling backend and Python runtime..."
+BACKEND_DIR="${RESOURCES_DIR}/backend"
+mkdir -p "${BACKEND_DIR}/data"
+cp -R main.py VERSION src static "${BACKEND_DIR}/"
+cp data/players_cache.json "${BACKEND_DIR}/data/"
+find "${BACKEND_DIR}" \( -name __pycache__ -o -name .DS_Store \) -prune -exec rm -rf {} +
+scripts/build_python_runtime.sh "${RESOURCES_DIR}/python"
+"${RESOURCES_DIR}/python/bin/python3" -E -s -m compileall -q --invalidation-mode unchecked-hash \
+    -s "${RESOURCES_DIR}" "${BACKEND_DIR}"
+
 # Compile Swift code
-swiftc macos-app/main.swift \
+swiftc macos-app/*.swift \
     -O \
     -target arm64-apple-macos11.0 \
     -framework Cocoa \
@@ -68,7 +86,9 @@ cat << PLIST > "${CONTENTS_DIR}/Info.plist"
     <key>CFBundleShortVersionString</key>
     <string>${APP_VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>${APP_VERSION}</string>
+    <string>${BUILD_NUMBER}</string>
+    <key>HUDDevCommit</key>
+    <string>${DEV_COMMIT}</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>LSMinimumSystemVersion</key>
@@ -88,11 +108,12 @@ chmod +x "${MACOS_DIR}/${APP_NAME}"
 
 # Ad-hoc sign app bundle for local execution
 codesign -s - --force --deep "${BUNDLE_DIR}"
+codesign --verify --deep --strict "${BUNDLE_DIR}"
 
 echo "✅ App bundle created successfully: ${BUNDLE_DIR} (v${APP_VERSION})"
 
 # Automatically sync to /Applications if installed there (e.g. pinned in macOS Dock)
-if [ -d "/Applications/${APP_NAME}.app" ]; then
+if [ -z "${SKIP_INSTALL:-}" ] && [ -d "/Applications/${APP_NAME}.app" ]; then
     echo "🔄 Updating installed app in /Applications/${APP_NAME}.app..."
     rm -rf "/Applications/${APP_NAME}.app"
     cp -R "${BUNDLE_DIR}" "/Applications/${APP_NAME}.app"

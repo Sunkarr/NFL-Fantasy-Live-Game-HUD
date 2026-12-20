@@ -32,9 +32,11 @@ class HUDOverlayPanel: NSPanel {
 class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate {
     var statusItem: NSStatusItem?
     var setupWindow: NSWindow?
+    var settingsTabViews: [SettingsTab: NSView] = [:]
     var hudWindow: HUDOverlayPanel?
     var webView: WKWebView?
-    var pythonProcess: Process?
+    var backendProcess: Process?
+    var backendStdin: Pipe?  // The backend exits when this closes, so it can't outlive the app
     var keepFrontTimer: Timer?
 
     let serverURL = "http://localhost:8080"
@@ -78,6 +80,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         // Enforce accessory policy: allows HUD to float over other apps' fullscreen spaces
         NSApp.setActivationPolicy(.regular)
 
+        restoreSettings()
         setupMenuBar()
         setupStatusBar()
         showSetupDialog()
@@ -175,7 +178,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         stopMouseTracking()
         keepFrontTimer?.invalidate()
         hudWindow?.close()
-        pythonProcess?.terminate()
+        stopBackend()
     }
 
 
@@ -219,7 +222,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         // App Menu
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(NSMenuItem(title: "About NFL Fantasy HUD", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""))
+        appMenu.addItem(NSMenuItem(title: "About NFL Fantasy HUD", action: #selector(showCredits), keyEquivalent: ""))
         appMenu.addItem(NSMenuItem(title: "Check for Updates...", action: #selector(manualCheckForUpdates), keyEquivalent: ""))
         appMenu.addItem(NSMenuItem.separator())
         appMenu.addItem(NSMenuItem(title: "Preferences / Setup (Cmd+S)...", action: #selector(showSetupDialog), keyEquivalent: "s"))
@@ -315,6 +318,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         if selectedScreenIndex < screens.count {
             selectedScreenName = screens[selectedScreenIndex].localizedName
         }
+        saveSettings()
         writeLogLine("Selected screen changed to \(selectedScreenIndex) (\(selectedScreenName ?? ""))")
         repositionHUD()
         buildStatusBarMenu()
@@ -353,15 +357,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
 
     @objc func restartBackend() {
         writeLogLine("User initiated backend restart.")
-        pythonProcess?.terminate()
-        pythonProcess = nil
-
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
-        p.arguments = ["-f", "uvicorn.*8080|main.py"]
-        try? p.run()
-        p.waitUntilExit()
-
+        stopBackend()
         updateServerStatus()
         showSetupDialog()
     }
@@ -370,7 +366,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         writeLogLine("Quitting application...")
         keepFrontTimer?.invalidate()
         hudWindow?.close()
-        pythonProcess?.terminate()
         NSApp.terminate(nil)
     }
 
@@ -547,239 +542,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         }
     }
 
-    func createSetupWindow() {
-        let width: CGFloat = 520
-        let height: CGFloat = 680
-        let rect = NSRect(x: 0, y: 0, width: width, height: height)
-
-        setupWindow = NSWindow(
-            contentRect: rect,
-            styleMask: [.titled, .closable],
-            backing: .buffered,
-            defer: false
-        )
-        setupWindow?.title = "NFL Fantasy Live HUD — Welcome & Setup"
-        setupWindow?.delegate = self
-        setupWindow?.isReleasedWhenClosed = false
-
-        let contentView = NSView(frame: rect)
-
-        // App Icon
-        let iconView = NSImageView(frame: NSRect(x: 24, y: height - 70, width: 48, height: 48))
-        if let appIcon = NSApp.applicationIconImage {
-            iconView.image = appIcon
-        }
-        contentView.addSubview(iconView)
-
-        // Title & Subtitle
-        let titleLabel = NSTextField(labelWithString: "NFL Fantasy Live HUD")
-        titleLabel.font = NSFont.systemFont(ofSize: 17, weight: .bold)
-        titleLabel.frame = NSRect(x: 84, y: height - 44, width: width - 100, height: 24)
-        contentView.addSubview(titleLabel)
-
-        let subtitleLabel = NSTextField(labelWithString: "Broadcast-Grade Live Stream Overlay for Sleeper & Official ESPN.")
-        subtitleLabel.font = NSFont.systemFont(ofSize: 12, weight: .regular)
-        subtitleLabel.textColor = .secondaryLabelColor
-        subtitleLabel.frame = NSRect(x: 84, y: height - 64, width: width - 100, height: 18)
-        contentView.addSubview(subtitleLabel)
-
-        // 0. Platform Selection Dropdown (Sleeper vs Official ESPN)
-        let platLabel = NSTextField(labelWithString: "Fantasy Platform:")
-        platLabel.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        platLabel.frame = NSRect(x: 24, y: height - 108, width: 140, height: 20)
-        contentView.addSubview(platLabel)
-
-        platformPopup = NSPopUpButton(frame: NSRect(x: 166, y: height - 112, width: width - 190, height: 26))
-        platformPopup.addItem(withTitle: "Sleeper (Default)")
-        platformPopup.addItem(withTitle: "Official ESPN Fantasy")
-        platformPopup.target = self
-        platformPopup.action = #selector(onPlatformChanged)
-        contentView.addSubview(platformPopup)
-
-        // 1. League ID Input
-        leagueLabel = NSTextField(labelWithString: "Sleeper League ID:")
-        leagueLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        leagueLabel.frame = NSRect(x: 24, y: height - 144, width: 140, height: 20)
-        contentView.addSubview(leagueLabel)
-
-        leagueIdField = NSTextField(frame: NSRect(x: 168, y: height - 146, width: width - 192, height: 24))
-        leagueIdField.stringValue = defaultLeagueID
-        leagueIdField.target = self
-        leagueIdField.action = #selector(onSettingChangedLive)
-        contentView.addSubview(leagueIdField)
-
-        // 2. Monitor / Screen Selection Dropdown
-        let screenLabel = NSTextField(labelWithString: "Target Display:")
-        screenLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        screenLabel.frame = NSRect(x: 24, y: height - 180, width: 140, height: 20)
-        contentView.addSubview(screenLabel)
-
-        screenPopup = NSPopUpButton(frame: NSRect(x: 166, y: height - 184, width: width - 190, height: 26))
-        screenPopup.target = self
-        screenPopup.action = #selector(onScreenChanged)
-        contentView.addSubview(screenPopup)
-        refreshScreenList()
-
-        // 3. Matchup Display Mode Dropdown (Any League Size)
-        let modeLabel = NSTextField(labelWithString: "Matchup Layout:")
-        modeLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        modeLabel.frame = NSRect(x: 24, y: height - 216, width: 140, height: 20)
-        contentView.addSubview(modeLabel)
-
-        modePopup = NSPopUpButton(frame: NSRect(x: 166, y: height - 220, width: width - 190, height: 26))
-        modePopup.addItem(withTitle: "Automatic (≤ 3 static, > 3 step-shift)")
-        modePopup.addItem(withTitle: "Continuous Ticker (Rolling marquee)")
-        modePopup.addItem(withTitle: "Step Shift (1 exits left, 1 enters right)")
-        modePopup.selectItem(at: 0)
-        modePopup.target = self
-        modePopup.action = #selector(onSettingChangedLive)
-        contentView.addSubview(modePopup)
-
-        // 4. Animation / Transition Speed
-        let speedLabel = NSTextField(labelWithString: "Animation Speed:")
-        speedLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        speedLabel.frame = NSRect(x: 24, y: height - 252, width: 140, height: 20)
-        contentView.addSubview(speedLabel)
-
-        speedPopup = NSPopUpButton(frame: NSRect(x: 166, y: height - 256, width: width - 190, height: 26))
-        speedPopup.addItem(withTitle: "Normal (10s cycle)")
-        speedPopup.addItem(withTitle: "Fast (5s cycle)")
-        speedPopup.addItem(withTitle: "Slow (20s cycle)")
-        speedPopup.selectItem(at: 0)
-        speedPopup.target = self
-        speedPopup.action = #selector(onSettingChangedLive)
-        contentView.addSubview(speedPopup)
-
-        // 5. Game Week Override
-        let weekLabel = NSTextField(labelWithString: "NFL Game Week:")
-        weekLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        weekLabel.frame = NSRect(x: 24, y: height - 288, width: 140, height: 20)
-        contentView.addSubview(weekLabel)
-
-        weekPopup = NSPopUpButton(frame: NSRect(x: 166, y: height - 292, width: width - 190, height: 26))
-        weekPopup.addItem(withTitle: "Live / Auto (Current NFL Week)")
-        for w in 1...18 {
-            weekPopup.addItem(withTitle: "Week \(w)")
-        }
-        weekPopup.selectItem(at: 0)
-        weekPopup.target = self
-        weekPopup.action = #selector(onSettingChangedLive)
-        contentView.addSubview(weekPopup)
-
-        // 6. Highlights Feature Toggle Checkbox
-        let hlBtn = NSButton(checkboxWithTitle: "Enable Big Play Highlights (Banners & Popups)", target: self, action: #selector(onHighlightsCheckboxToggled))
-        hlBtn.frame = NSRect(x: 24, y: height - 328, width: width - 48, height: 22)
-        hlBtn.state = isHighlightsEnabled ? .on : .off
-        hlBtn.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        contentView.addSubview(hlBtn)
-        self.highlightsCheckbox = hlBtn
-
-        // 7. Highlight Audio FX Toggle Checkbox
-        let soundBtn = NSButton(checkboxWithTitle: "Enable Highlight Sound FX on Big Plays (Cmd+M)", target: self, action: #selector(onSoundCheckboxToggled))
-        soundBtn.frame = NSRect(x: 24, y: height - 354, width: width - 48, height: 22)
-        soundBtn.state = isSoundEnabled ? .on : .off
-        soundBtn.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        contentView.addSubview(soundBtn)
-        self.soundCheckbox = soundBtn
-
-        // 8. Highlight Sound Theme Selector & Preview
-        let soundThemeLabel = NSTextField(labelWithString: "Highlight Sound:")
-        soundThemeLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        soundThemeLabel.frame = NSRect(x: 24, y: height - 386, width: 140, height: 20)
-        contentView.addSubview(soundThemeLabel)
-
-        let soundTheme = NSPopUpButton(frame: NSRect(x: 166, y: height - 390, width: width - 292, height: 26))
-        soundTheme.addItem(withTitle: "NFL on FOX / Stadium Horn")
-        soundTheme.addItem(withTitle: "NFL RedZone Chime Alert")
-        soundTheme.addItem(withTitle: "Touchdown Siren & Horn")
-        soundTheme.addItem(withTitle: "Classic Arena Fanfare")
-        soundTheme.selectItem(at: 0)
-        soundTheme.target = self
-        soundTheme.action = #selector(onSettingChangedLive)
-        contentView.addSubview(soundTheme)
-        self.soundThemePopup = soundTheme
-
-        let testSoundBtn = NSButton(frame: NSRect(x: width - 118, y: height - 391, width: 94, height: 28))
-        testSoundBtn.title = "Preview"
-        testSoundBtn.bezelStyle = .rounded
-        testSoundBtn.target = self
-        testSoundBtn.action = #selector(onPreviewSoundClicked)
-        contentView.addSubview(testSoundBtn)
-
-        // 9. Live In-Game Injury Alerts Toggle Checkbox
-        let injBtn = NSButton(checkboxWithTitle: "Enable In-Game Injury Alerts for Owned Players", target: self, action: #selector(onInjuriesCheckboxToggled))
-        injBtn.frame = NSRect(x: 24, y: height - 428, width: width - 48, height: 22)
-        injBtn.state = isInjuriesEnabled ? .on : .off
-        injBtn.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        contentView.addSubview(injBtn)
-        self.injuriesCheckbox = injBtn
-
-        // 10. Injury Audio Alert FX Toggle Checkbox
-        let injSoundBtn = NSButton(checkboxWithTitle: "Enable Negative Injury Audio FX (Referee Whistle / Buzzer)", target: self, action: #selector(onInjurySoundCheckboxToggled))
-        injSoundBtn.frame = NSRect(x: 24, y: height - 454, width: width - 48, height: 22)
-        injSoundBtn.state = isInjurySoundEnabled ? .on : .off
-        injSoundBtn.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        contentView.addSubview(injSoundBtn)
-        self.injurySoundCheckbox = injSoundBtn
-
-        // 11. Injury Sound Theme Selector & Preview
-        let injSoundThemeLabel = NSTextField(labelWithString: "Injury Sound:")
-        injSoundThemeLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        injSoundThemeLabel.frame = NSRect(x: 24, y: height - 486, width: 140, height: 20)
-        contentView.addSubview(injSoundThemeLabel)
-
-        let injSoundTheme = NSPopUpButton(frame: NSRect(x: 166, y: height - 490, width: width - 292, height: 26))
-        injSoundTheme.addItem(withTitle: "Referee Whistle Trill (Default)")
-        injSoundTheme.addItem(withTitle: "Flat Rejection Buzzer")
-        injSoundTheme.addItem(withTitle: "Heart Monitor Flatline")
-        injSoundTheme.addItem(withTitle: "Vinyl Record Scratch")
-        injSoundTheme.selectItem(at: 0)
-        injSoundTheme.target = self
-        injSoundTheme.action = #selector(onSettingChangedLive)
-        contentView.addSubview(injSoundTheme)
-        self.injurySoundThemePopup = injSoundTheme
-
-        let testInjSoundBtn = NSButton(frame: NSRect(x: width - 118, y: height - 491, width: 94, height: 28))
-        testInjSoundBtn.title = "Preview"
-        testInjSoundBtn.bezelStyle = .rounded
-        testInjSoundBtn.target = self
-        testInjSoundBtn.action = #selector(onPreviewInjurySoundClicked)
-        contentView.addSubview(testInjSoundBtn)
-
-        // Server Status Indicator
-        statusLabel = NSTextField(labelWithString: "Checking backend...")
-        statusLabel.font = NSFont.systemFont(ofSize: 11, weight: .regular)
-        statusLabel.textColor = .secondaryLabelColor
-        statusLabel.frame = NSRect(x: 24, y: 56, width: width - 48, height: 20)
-        contentView.addSubview(statusLabel)
-
-        // Action Buttons
-        let logsBtn = NSButton(frame: NSRect(x: 24, y: 16, width: 105, height: 32))
-        logsBtn.title = "View Logs"
-        logsBtn.bezelStyle = .rounded
-        logsBtn.target = self
-        logsBtn.action = #selector(viewLogs)
-        contentView.addSubview(logsBtn)
-
-        let quitBtn = NSButton(frame: NSRect(x: width - 235, y: 16, width: 85, height: 32))
-        quitBtn.title = "Quit"
-        quitBtn.bezelStyle = .rounded
-        quitBtn.target = self
-        quitBtn.action = #selector(quitApp)
-        contentView.addSubview(quitBtn)
-
-        launchBtn = NSButton(frame: NSRect(x: width - 140, y: 16, width: 120, height: 32))
-        launchBtn.title = "Save & Close"
-        launchBtn.bezelStyle = .rounded
-        launchBtn.isHighlighted = true
-        launchBtn.keyEquivalent = "\r"
-        launchBtn.target = self
-        launchBtn.action = #selector(onLaunchClicked)
-        contentView.addSubview(launchBtn)
-
-        setupWindow?.contentView = contentView
-    }
-
     func playSoundPreview(filename: String) {
         writeLogLine("Playing sound preview for: \(filename)")
         var soundURL: URL? = nil
@@ -854,6 +616,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         if selectedScreenIndex < screens.count {
             selectedScreenName = screens[selectedScreenIndex].localizedName
         }
+        saveSettings()
         writeLogLine("Screen selection changed to: \(selectedScreenName ?? "Unknown")")
         repositionHUD()
     }
@@ -902,14 +665,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         isInjurySoundEnabled = (injurySoundCheckbox?.state == .on)
 
         let soundThemeIndex = soundThemePopup?.indexOfSelectedItem ?? 0
-        let soundThemeKeys = ["fox_horn", "redzone", "td_siren", "brass_fanfare"]
+        let soundThemeKeys = Self.soundThemeKeys
         let soundThemeParam = soundThemeKeys[min(max(soundThemeIndex, 0), soundThemeKeys.count - 1)]
         selectedSoundTheme = soundThemeParam
 
         let injThemeIdx = injurySoundThemePopup?.indexOfSelectedItem ?? 0
-        let injThemeKeys = ["whistle_blow", "buzzer_flat", "flatline", "record_scratch"]
+        let injThemeKeys = Self.injurySoundThemeKeys
         let injThemeParam = injThemeKeys[min(max(injThemeIdx, 0), injThemeKeys.count - 1)]
         selectedInjurySoundTheme = injThemeParam
+        saveSettings()
 
         pushSettingsToBackend(
             platform: platformParam,
@@ -1069,12 +833,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
             URLSession.shared.dataTask(with: req) { _, _, _ in group.leave() }.resume()
         }
 
-        // 3. Post week override if selected
-        if let week = week, let weekUrl = URL(string: "\(serverURL)/api/week") {
+        // 3. Post week override, or null to follow the live week again
+        if let weekUrl = URL(string: "\(serverURL)/api/week") {
             var req = URLRequest(url: weekUrl)
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            let body: [String: Any] = ["week": week]
+            let body: [String: Any] = ["week": week ?? NSNull()]
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
             
             group.enter()
@@ -1086,65 +850,81 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         }
     }
 
-    func launchBackendProcess(leagueId: String, completion: @escaping (Bool, String) -> Void) {
-        writeLogLine("Locating backend directory...")
-        let fileManager = FileManager.default
-        var repoPath = fileManager.currentDirectoryPath
+    /// Where the backend keeps its player cache and an optional .env. The app bundle is signed and must not change.
+    var dataDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("NFL Fantasy HUD", isDirectory: true)
+    }
 
-        if !fileManager.fileExists(atPath: "\(repoPath)/main.py") {
-            let bundleDir = Bundle.main.bundleURL.deletingLastPathComponent().path
-            let userHome = NSHomeDirectory()
-            let commonPaths = [
-                bundleDir,
-                "\(userHome)/Documents/GitHub/NFL-Fantasy-Live-Game-HUD",
-                Bundle.main.bundlePath + "/Contents/Resources"
-            ]
-            for p in commonPaths {
-                if fileManager.fileExists(atPath: "\(p)/main.py") {
-                    repoPath = p
-                    break
-                }
+    /// Stops the backend started by this app and waits until it is gone, so that port 8080 is free afterwards.
+    func stopBackend() {
+        guard let process = backendProcess else { return }
+        backendProcess = nil
+        if process.isRunning {
+            process.terminate()
+            let deadline = Date().addingTimeInterval(4)
+            while process.isRunning && Date() < deadline {
+                usleep(50_000)
+            }
+            if process.isRunning {
+                writeLogLine("Backend did not stop in time, killing it.")
+                kill(process.processIdentifier, SIGKILL)
             }
         }
-        writeLogLine("Target repo path: \(repoPath)")
+        backendStdin = nil
+        writeLogLine("Backend stopped.")
+    }
 
-        // Identify Python binary containing FastAPI & Uvicorn
-        var pythonBin = "python3"
-        if fileManager.fileExists(atPath: "\(repoPath)/.venv/bin/python3") {
-            pythonBin = "\(repoPath)/.venv/bin/python3"
-        } else if fileManager.fileExists(atPath: "\(repoPath)/venv/bin/python3") {
-            pythonBin = "\(repoPath)/venv/bin/python3"
-        } else if fileManager.fileExists(atPath: "/opt/homebrew/bin/python3") {
-            pythonBin = "/opt/homebrew/bin/python3"
+    func launchBackendProcess(leagueId: String, completion: @escaping (Bool, String) -> Void) {
+        // Called from URLSession callbacks, but backendProcess belongs to the main thread
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { self.launchBackendProcess(leagueId: leagueId, completion: completion) }
+            return
         }
-        writeLogLine("Using Python binary: \(pythonBin)")
 
         let logPath = "/tmp/hud_backend.log"
-        let script = """
-        cd "\(repoPath)"
-        export LEAGUE_ID="\(leagueId)"
-        export SLEEPER_LEAGUE_ID="\(leagueId)"
-        export PYTHONUNBUFFERED=1
-        "\(pythonBin)" main.py > "\(logPath)" 2>&1 &
-        """
-
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/bash")
-        process.arguments = ["-c", script]
-
         do {
-            try process.run()
-            self.pythonProcess = process
+            // A backend that is still starting must not be started a second time
+            if backendProcess?.isRunning != true {
+                let resources = Bundle.main.resourceURL!
+                let backendDir = resources.appendingPathComponent("backend", isDirectory: true)
+                try FileManager.default.createDirectory(at: dataDirectory, withIntermediateDirectories: true)
 
-            // Poll until server is ready (max 25 attempts * 400ms = 10s)
+                let process = Process()
+                process.executableURL = resources.appendingPathComponent("python/bin/python3")
+                // -E -s: ignore Python settings and packages of the user, -B: don't write into the bundle
+                process.arguments = ["-E", "-s", "-B", "-u", "main.py"]
+                process.currentDirectoryURL = backendDir
+                var environment = ProcessInfo.processInfo.environment
+                environment["LEAGUE_ID"] = leagueId
+                environment["SLEEPER_LEAGUE_ID"] = leagueId
+                environment["HUD_DATA_DIR"] = dataDirectory.path
+                environment["HUD_EXIT_WITH_PARENT"] = "1"
+                process.environment = environment
+
+                FileManager.default.createFile(atPath: logPath, contents: nil)
+                let log = FileHandle(forWritingAtPath: logPath) ?? FileHandle.nullDevice
+                process.standardOutput = log
+                process.standardError = log
+                let stdin = Pipe()
+                process.standardInput = stdin
+
+                try process.run()
+                backendProcess = process
+                backendStdin = stdin
+                writeLogLine("Backend started (PID \(process.processIdentifier)), data in \(dataDirectory.path)")
+            }
+            let process = backendProcess!
+
+            // Poll until server is ready. The first start downloads the player list, so give it up to 60 s
             var attempts = 0
             func poll() {
                 self.checkBackendHealth { ready in
                     if ready {
                         writeLogLine("Backend server confirmed ready on port 8080.")
                         completion(true, "")
-                    } else if attempts >= 25 {
-                        writeLogLine("Backend health check timed out after 25 attempts.")
+                    } else if attempts >= 150 || !process.isRunning {
+                        writeLogLine(process.isRunning ? "Backend health check timed out." : "Backend exited with status \(process.terminationStatus).")
                         var tail = "Timeout waiting for backend server."
                         if let logContent = try? String(contentsOfFile: logPath, encoding: .utf8) {
                             let lines = logContent.components(separatedBy: .newlines).filter { !$0.isEmpty }
@@ -1328,6 +1108,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
             URLSession.shared.dataTask(with: req).resume()
         }
+        updateAlertControls()
+        saveSettings()
         setupMenuBar()
         buildStatusBarMenu()
     }
@@ -1344,6 +1126,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
             URLSession.shared.dataTask(with: req).resume()
         }
+        updateAlertControls()
+        saveSettings()
         setupMenuBar()
         buildStatusBarMenu()
     }
@@ -1361,6 +1145,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
             URLSession.shared.dataTask(with: req).resume()
         }
+        updateAlertControls()
+        saveSettings()
         setupMenuBar()
         buildStatusBarMenu()
     }
@@ -1377,6 +1163,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
             URLSession.shared.dataTask(with: req).resume()
         }
+        updateAlertControls()
+        saveSettings()
         setupMenuBar()
         buildStatusBarMenu()
     }

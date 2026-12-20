@@ -1,6 +1,14 @@
 import AppKit
-import CoreGraphics
 import Foundation
+
+// Renders static/app_icon.svg, the source of the logo, into all sizes of the macOS app icon.
+// Run from the repository root: swift icon_generator.swift
+
+let svgPath = "static/app_icon.svg"
+guard let logo = NSImage(contentsOfFile: svgPath) else {
+    print("Failed to load \(svgPath)")
+    exit(1)
+}
 
 func createIconBitmap(pixelSize: Int) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(
@@ -15,186 +23,22 @@ func createIconBitmap(pixelSize: Int) -> NSBitmapImageRep {
         bytesPerRow: 0,
         bitsPerPixel: 0
     )!
-    
+
     let size = CGFloat(pixelSize)
     let scale = size / 512.0
-    
+
     NSGraphicsContext.saveGraphicsState()
-    guard let context = NSGraphicsContext(bitmapImageRep: rep) else {
-        NSGraphicsContext.restoreGraphicsState()
-        return rep
-    }
-    NSGraphicsContext.current = context
-    let cgContext = context.cgContext
-    
-    cgContext.clear(CGRect(x: 0, y: 0, width: size, height: size))
-    
-    // -------------------------------------------------------------------------
-    // 1. macOS Squircle Base with Drop Shadow & Subtle Inner Highlight Border
-    // -------------------------------------------------------------------------
-    let shadowPadding = 45.0 * scale
-    let squircleRect = CGRect(
-        x: shadowPadding,
-        y: shadowPadding,
-        width: size - (shadowPadding * 2),
-        height: size - (shadowPadding * 2)
-    )
-    let cornerRadius = 90.0 * scale
-    
-    // Drop Shadow
-    cgContext.saveGState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    NSGraphicsContext.current?.imageInterpolation = .high
+
     let shadow = NSShadow()
     shadow.shadowColor = NSColor.black.withAlphaComponent(0.28)
-    shadow.shadowOffset = NSSize(width: 0, height: -12.0 * scale)
-    shadow.shadowBlurRadius = 18.0 * scale
+    shadow.shadowOffset = NSSize(width: 0, height: -8.0 * scale)
+    shadow.shadowBlurRadius = 16.0 * scale
     shadow.set()
-    
-    let squirclePath = NSBezierPath(roundedRect: squircleRect, xRadius: cornerRadius, yRadius: cornerRadius)
-    
-    // Vibrant Orange Gradient
-    let colors = [
-        NSColor(red: 1.0, green: 0.48, blue: 0.05, alpha: 1.0).cgColor,
-        NSColor(red: 0.88, green: 0.28, blue: 0.02, alpha: 1.0).cgColor
-    ]
-    let colorSpace = CGColorSpaceCreateDeviceRGB()
-    if let gradient = CGGradient(colorsSpace: colorSpace, colors: colors as CFArray, locations: [0.0, 1.0]) {
-        squirclePath.addClip()
-        cgContext.drawLinearGradient(
-            gradient,
-            start: CGPoint(x: squircleRect.midX, y: squircleRect.maxY),
-            end: CGPoint(x: squircleRect.midX, y: squircleRect.minY),
-            options: []
-        )
-    }
-    cgContext.restoreGState()
-    
-    // Subtle Inner Highlight Border
-    cgContext.saveGState()
-    let borderPath = NSBezierPath(roundedRect: squircleRect, xRadius: cornerRadius, yRadius: cornerRadius)
-    borderPath.lineWidth = 2.0 * scale
-    NSColor.white.withAlphaComponent(0.20).setStroke()
-    borderPath.stroke()
-    cgContext.restoreGState()
-    
-    // -------------------------------------------------------------------------
-    // 2. Bold Clean Minimalist Football (Athletic, Balanced Curve, Zero Overshoot)
-    // -------------------------------------------------------------------------
-    cgContext.saveGState()
-    
-    // Ensure football stays strictly inside squircle
-    let clipSquircle = NSBezierPath(roundedRect: squircleRect, xRadius: cornerRadius, yRadius: cornerRadius)
-    clipSquircle.addClip()
-    
-    let cx = squircleRect.midX
-    let cy = squircleRect.midY
-    
-    cgContext.translateBy(x: cx, y: cy)
-    // Rotate ~42 degrees for athletic diagonal presentation
-    cgContext.rotate(by: 42.0 * .pi / 180.0)
-    
-    cgContext.setLineCap(.round)
-    cgContext.setLineJoin(.round)
-    
-    let strokeColor = NSColor.white.cgColor
-    cgContext.setStrokeColor(strokeColor)
-    
-    let bodyLineWidth = 19.0 * scale
-    let stripeLineWidth = 16.0 * scale
-    let seamLineWidth = 13.0 * scale
-    let laceLineWidth = 11.5 * scale
-    
-    // Proportions: Sleek authentic NFL football ratio (~1.56)
-    let halfW: CGFloat = 128.0 * scale
-    let halfH: CGFloat = 82.0 * scale
-    let cxCtrl: CGFloat = 0.44
-    let cyCtrl: CGFloat = 0.24
-    
-    // A. Balanced Football Body Path (Not needle-pointy, not overly round)
-    // Smooth cubic Béziers with horizontal belly tangents and vertical tip tangents
-    // create a refined, tapered silhouette with softly rounded tips (~7.5px radius).
-    let body = CGMutablePath()
-    body.move(to: CGPoint(x: 0, y: halfH))
-    body.addCurve(to: CGPoint(x: halfW, y: 0),
-                  control1: CGPoint(x: cxCtrl * halfW, y: halfH),
-                  control2: CGPoint(x: halfW, y: cyCtrl * halfH))
-    body.addCurve(to: CGPoint(x: 0, y: -halfH),
-                  control1: CGPoint(x: halfW, y: -cyCtrl * halfH),
-                  control2: CGPoint(x: cxCtrl * halfW, y: -halfH))
-    body.addCurve(to: CGPoint(x: -halfW, y: 0),
-                  control1: CGPoint(x: -cxCtrl * halfW, y: -halfH),
-                  control2: CGPoint(x: -halfW, y: -cyCtrl * halfH))
-    body.addCurve(to: CGPoint(x: 0, y: halfH),
-                  control1: CGPoint(x: -halfW, y: cyCtrl * halfH),
-                  control2: CGPoint(x: -cxCtrl * halfW, y: halfH))
-    body.closeSubpath()
-    
-    // B. Left & Right Curved Stripes (Clipped to body so they NEVER overshoot)
-    cgContext.saveGState()
-    cgContext.addPath(body)
-    cgContext.clip()
-    
-    let stripeX: CGFloat = 68.0 * scale
-    let stripeH: CGFloat = halfH * 1.15
-    
-    // Left Stripe
-    let leftStripe = CGMutablePath()
-    leftStripe.move(to: CGPoint(x: -stripeX, y: stripeH))
-    leftStripe.addQuadCurve(to: CGPoint(x: -stripeX, y: -stripeH),
-                            control: CGPoint(x: -stripeX + 22.0 * scale, y: 0))
-    cgContext.addPath(leftStripe)
-    cgContext.setLineWidth(stripeLineWidth)
-    cgContext.strokePath()
-    
-    // Right Stripe
-    let rightStripe = CGMutablePath()
-    rightStripe.move(to: CGPoint(x: stripeX, y: stripeH))
-    rightStripe.addQuadCurve(to: CGPoint(x: stripeX, y: -stripeH),
-                             control: CGPoint(x: stripeX - 22.0 * scale, y: 0))
-    cgContext.addPath(rightStripe)
-    cgContext.setLineWidth(stripeLineWidth)
-    cgContext.strokePath()
-    
-    cgContext.restoreGState()
-    
-    // C. Stroke Football Outline on top
-    // Merges seamlessly with the clipped stripes, guaranteeing zero line overshoot.
-    cgContext.addPath(body)
-    cgContext.setLineWidth(bodyLineWidth)
-    cgContext.strokePath()
-    
-    // D. Center Seam Line (Subtly curved along upper contour)
-    let seamY: CGFloat = 14.0 * scale
-    let seamLen: CGFloat = 46.0 * scale
-    let seam = CGMutablePath()
-    seam.move(to: CGPoint(x: -seamLen, y: seamY + 3.0 * scale))
-    seam.addQuadCurve(to: CGPoint(x: seamLen, y: seamY + 3.0 * scale),
-                      control: CGPoint(x: 0, y: seamY + 11.0 * scale))
-    cgContext.addPath(seam)
-    cgContext.setLineWidth(seamLineWidth)
-    cgContext.strokePath()
-    
-    // E. 5 Laces (Cross-Stitches along seam)
-    let laceCount = 5
-    let laceSpan: CGFloat = 32.0 * scale
-    let laceHeight: CGFloat = 13.0 * scale
-    let step = (laceSpan * 2) / CGFloat(laceCount - 1)
-    
-    for i in 0..<laceCount {
-        let lx = -laceSpan + CGFloat(i) * step
-        let normalized = (lx / seamLen)
-        let ly = seamY + 7.0 * scale - (normalized * normalized * 4.0 * scale)
-        
-        let lace = CGMutablePath()
-        lace.move(to: CGPoint(x: lx - 1.5 * scale, y: ly - laceHeight))
-        lace.addLine(to: CGPoint(x: lx + 1.5 * scale, y: ly + laceHeight))
-        cgContext.addPath(lace)
-        cgContext.setLineWidth(laceLineWidth)
-        cgContext.strokePath()
-    }
-    
-    cgContext.restoreGState()
-    NSGraphicsContext.restoreGraphicsState()
-    
+    logo.draw(in: NSRect(x: 0, y: 0, width: size, height: size))
+
     return rep
 }
 
@@ -238,7 +82,7 @@ let sizes: [(String, Int)] = [
     ("icon_512x512@2x.png", 1024)
 ]
 
-print("🎨 Generating Refined Minimalist NFL Fantasy HUD App Icon...")
+print("🎨 Generating NFL Fantasy HUD App Icon...")
 for (name, pixelSize) in sizes {
     let rep = createIconBitmap(pixelSize: pixelSize)
     let path = "\(iconsetDir)/\(name)"

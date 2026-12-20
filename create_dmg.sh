@@ -25,19 +25,8 @@ hdiutil info | grep -E "/Volumes/${APP_NAME}" | awk '{print $1}' | while read -r
     hdiutil detach "$dev" -force 2>/dev/null || true
 done
 
-# 3. Read current version from version.txt
-VERSION_FILE="${DIR}/version.txt"
-if [ -f "$VERSION_FILE" ]; then
-    VERSION_CONTENT=$(cat "$VERSION_FILE" | tr -d '[:space:]')
-else
-    VERSION_CONTENT="1.0.0"
-fi
-
-IFS='.' read -r MAJOR MIDDLE MINOR <<< "$VERSION_CONTENT"
-MAJOR=${MAJOR:-1}
-MIDDLE=${MIDDLE:-0}
-MINOR=${MINOR:-0}
-CURRENT_VERSION="${MAJOR}.${MIDDLE}.${MINOR}"
+# 3. Read current version
+CURRENT_VERSION="$(tr -d '[:space:]' < VERSION)"
 
 echo "=== Starting DMG Build for version: v${CURRENT_VERSION} ==="
 

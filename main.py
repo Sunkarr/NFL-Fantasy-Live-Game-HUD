@@ -1,5 +1,7 @@
 import os
+import signal
 import sys
+import threading
 import time
 import asyncio
 import logging
@@ -10,6 +12,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Body
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from src import __version__
 from src.config import (
     LEAGUE_ID, TEAM_NAME, POLL_INTERVAL_SECONDS, HOST, PORT,
     STATIC_DIR, TEMPLATES_DIR
@@ -85,13 +88,13 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 @app.get("/health")
 async def health():
     """Health check endpoint for native macOS app and monitoring."""
-    return {"status": "ok", "version": "1.0", "engine": "running"}
+    return {"status": "ok", "version": __version__, "engine": "running"}
 
 
 @app.get("/api/health")
 async def api_health():
     """API health alias."""
-    return {"status": "ok", "version": "1.0", "engine": "running"}
+    return {"status": "ok", "version": __version__, "engine": "running"}
 
 
 # ==============================================================================
@@ -533,6 +536,15 @@ async def websocket_endpoint(websocket: WebSocket):
 # Standalone CLI Entry Point
 # ==============================================================================
 
+def exit_with_parent():
+    """Stop the server as soon as stdin closes, which happens however the Mac app ends (also on a crash)."""
+    while os.read(0, 1024):
+        pass
+    os.kill(os.getpid(), signal.SIGTERM)
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host=HOST, port=PORT, reload=False)
+    if os.getenv("HUD_EXIT_WITH_PARENT"):
+        threading.Thread(target=exit_with_parent, daemon=True).start()
+    uvicorn.run("main:app", host=HOST, port=PORT, reload=False, timeout_graceful_shutdown=2)
