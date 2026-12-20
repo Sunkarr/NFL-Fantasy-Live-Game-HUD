@@ -7,11 +7,10 @@ It can: stay above fullscreen apps, let clicks through, fade under the mouse, sw
 center, and stop the backend with the app. Everything is in the tray or menu bar icon.
 
 It can't yet: settings (use the control center), saved settings, sound preview, updates, installer, signing.
-On macOS it has no Dock icon, because a plain window only floats above fullscreen apps of others that way. The Swift
-app avoids this with an `NSPanel`.
 
-The control center opens at the start and when the app is opened again, because tools like Hidden Bar can hide the menu
-bar icon. On macOS, `Cmd+Q` quits the app while that window is active.
+The HUD stays when the control center is closed. A click on the Dock icon opens the control center again, a right-click
+quits the app. On macOS, the HUD window is turned into an `NSPanel` after Tauri created it: a plain window would only
+be above other apps in fullscreen if the app had no Dock icon.
 
 ## Run it
 

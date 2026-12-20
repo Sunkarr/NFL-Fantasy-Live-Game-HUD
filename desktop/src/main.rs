@@ -50,10 +50,6 @@ fn main() {
     let app = tauri::Builder::default()
         .manage(Hud::default())
         .setup(|app| {
-            // A regular app with a Dock icon can't put a plain window above other apps in fullscreen
-            #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-
             let handle = app.handle().clone();
             if let Some(screen) = std::env::var("HUD_SCREEN").ok().and_then(|screen| screen.parse().ok()) {
                 app.state::<Hud>().screen.store(screen, Relaxed);
@@ -86,7 +82,7 @@ fn main() {
     app.run(|app, event| match event {
         // Closing the control center must not end the app
         RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
-        // Opening the app again while it runs
+        // Click on the Dock icon, or opening the app again while it runs
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } if app.state::<Hud>().window().is_some() => open_control_center(app),
         RunEvent::Exit => {

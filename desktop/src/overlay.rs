@@ -5,6 +5,28 @@ use tauri::{AppHandle, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder}
 const LABEL: &str = "hud";
 const HEIGHT: f64 = 78.0;
 
+#[cfg(target_os = "macos")]
+objc2::define_class!(
+    /// Only a panel can be above other apps in fullscreen while this app has a Dock icon
+    // SAFETY: NSPanel has no special rules for subclasses, and this one adds no state
+    #[unsafe(super(objc2_app_kit::NSPanel))]
+    #[thread_kind = objc2::MainThreadOnly]
+    #[name = "HUDOverlayPanel"]
+    struct OverlayPanel;
+
+    impl OverlayPanel {
+        #[unsafe(method(canBecomeKeyWindow))]
+        fn can_become_key_window(&self) -> bool {
+            false
+        }
+
+        #[unsafe(method(canBecomeMainWindow))]
+        fn can_become_main_window(&self) -> bool {
+            false
+        }
+    }
+);
+
 /// Call it from a background thread: creating a window inside an event handler can deadlock on Windows
 pub fn create(app: &AppHandle, url: &str, monitor: &Monitor) -> tauri::Result<WebviewWindow> {
     let url = WebviewUrl::External(url.parse().expect("the overlay URL is valid"));
@@ -22,9 +44,35 @@ pub fn create(app: &AppHandle, url: &str, monitor: &Monitor) -> tauri::Result<We
         .visible(false)
         .build()?;
     window.set_ignore_cursor_events(true)?;
+    #[cfg(target_os = "macos")]
+    make_panel(&window)?;
     window.show()?;
     place(&window, monitor)?;
     Ok(window)
+}
+
+/// Tauri can only create plain windows, so the class of the finished window is changed
+#[cfg(target_os = "macos")]
+fn make_panel(window: &WebviewWindow) -> tauri::Result<()> {
+    use objc2::{runtime::AnyObject, ClassType};
+    use objc2_app_kit::NSWindowStyleMask;
+
+    let target = window.clone();
+    window.run_on_main_thread(move || {
+        let Some(ns_window) = ns_window(&target) else { return };
+        let object: &AnyObject = ns_window;
+        if OverlayPanel::class().instance_size() > object.class().instance_size() {
+            eprintln!("The HUD window can't become a panel, it won't be above fullscreen apps");
+            return;
+        }
+        // SAFETY: both classes are subclasses of NSWindow and the new one doesn't need more memory.
+        // The window exists until the app ends, and nothing uses Tauri's own window class after this.
+        unsafe { AnyObject::set_class(object, OverlayPanel::class()) };
+        ns_window.setStyleMask(ns_window.styleMask() | NSWindowStyleMask::NonactivatingPanel);
+        ns_window.setHidesOnDeactivate(false);
+        // Cmd+H hides the control center, but not the HUD
+        ns_window.setCanHide(false);
+    })
 }
 
 /// Puts the HUD at the top of the screen and above fullscreen apps

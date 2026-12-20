@@ -13,7 +13,7 @@ tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSResponder", "NSScreen", "NSWindow"] }
+objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSPanel", "NSResponder", "NSScreen", "NSWindow"] }
 objc2-foundation = "0.3"
 
 [profile.release]
