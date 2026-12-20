@@ -6,6 +6,8 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 ### Changed
 - The HUD shows no emojis anymore, in highlight cards, hints and player titles.
 
