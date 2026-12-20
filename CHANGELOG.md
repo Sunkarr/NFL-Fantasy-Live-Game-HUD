@@ -6,6 +6,8 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
 ### Added
 - Windows version with an installer.
 - *Report a Bug* in the settings and the menu opens the form on GitHub, with your version filled in.
