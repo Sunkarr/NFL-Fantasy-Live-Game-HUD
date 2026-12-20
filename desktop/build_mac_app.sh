@@ -8,7 +8,8 @@ APP="$NAME.app"
 RESOURCES="$APP/Contents/Resources"
 PATH="$HOME/.cargo/bin:$PATH"
 
-cargo build --release --locked --manifest-path desktop/Cargo.toml
+# custom-protocol: without it Tauri builds for development and replaces the Dock icon
+cargo build --release --locked --manifest-path desktop/Cargo.toml --features tauri/custom-protocol
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$RESOURCES/backend/data"
