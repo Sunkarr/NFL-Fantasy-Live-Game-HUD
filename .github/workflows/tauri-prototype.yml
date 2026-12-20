@@ -1,0 +1,78 @@
+name: Tauri prototype (Windows)
+
+on:
+  push:
+    branches: [tauri-prototype]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      # https://github.com/astral-sh/python-build-standalone/releases (checksum: SHA256SUMS of the release)
+      PYTHON_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20260924/cpython-3.12.14%2B20260924-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
+      PYTHON_SHA256: c5bf8edfe858c1df9891be498b5bbc8761d383df5b9790658b088fea4870433a
+      APP: NFL-Fantasy-HUD-Prototype
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the app
+        working-directory: desktop
+        run: cargo build --release --locked
+
+      - name: Add the backend and its Python runtime
+        run: |
+          mkdir -p "$APP/backend/data"
+          cp desktop/target/release/nfl-fantasy-hud.exe "$APP/"
+          cp -R main.py VERSION src static "$APP/backend/"
+          cp data/players_cache.json "$APP/backend/data/"
+          curl -fsSL --retry 3 -o python.tar.gz "$PYTHON_URL"
+          echo "$PYTHON_SHA256 *python.tar.gz" | sha256sum -c -
+          tar -xzf python.tar.gz -C "$APP"
+          "$APP/python/python.exe" -E -s -m pip install -q --disable-pip-version-check --only-binary=:all: -r requirements.txt
+
+      - name: Check that the app shows the overlay and takes its backend along when it is killed
+        shell: pwsh
+        run: |
+          $log = "$env:APPDATA\com.nflfantasy.livehud.prototype\backend.log"
+          $app = Start-Process "$env:APP\nfl-fantasy-hud.exe" -PassThru
+          $connected = $false
+          foreach ($i in 1..90) {
+            # Only the page inside the window opens this connection
+            if ((Test-Path $log) -and (Select-String -Quiet "WebSocket client connected" $log)) { $connected = $true; break }
+            Start-Sleep 1
+          }
+          if (Test-Path $log) { Get-Content $log }
+          if (-not $connected) { throw "The overlay did not connect to the backend" }
+          Start-Sleep 5
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $image.Save("$PWD\screenshot.png")
+          Stop-Process -Force $app.Id
+          foreach ($i in 1..20) {
+            if (-not (Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue)) { exit 0 }
+            Start-Sleep 1
+          }
+          throw "The backend is still running"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot
+          path: screenshot.png
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NFL-Fantasy-HUD-Prototype-Windows
+          path: ${{ env.APP }}

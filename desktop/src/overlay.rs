@@ -1,0 +1,102 @@
+//! The HUD window: a transparent strip at the top of a screen, above fullscreen apps, that lets clicks through.
+
+use tauri::{AppHandle, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+const LABEL: &str = "hud";
+const HEIGHT: f64 = 78.0;
+
+/// Call it from a background thread: creating a window inside an event handler can deadlock on Windows
+pub fn create(app: &AppHandle, url: &str, monitor: &Monitor) -> tauri::Result<WebviewWindow> {
+    let url = WebviewUrl::External(url.parse().expect("the overlay URL is valid"));
+    let window = WebviewWindowBuilder::new(app, LABEL, url)
+        .title("NFL Fantasy HUD")
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .resizable(false)
+        .focused(false)
+        .focusable(false)
+        .always_on_top(true)
+        .visible_on_all_workspaces(true)
+        .skip_taskbar(true)
+        .visible(false)
+        .build()?;
+    window.set_ignore_cursor_events(true)?;
+    window.show()?;
+    place(&window, monitor)?;
+    Ok(window)
+}
+
+/// Puts the HUD at the top of the screen and above fullscreen apps
+#[cfg(target_os = "macos")]
+pub fn place(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
+    use objc2_app_kit::{NSScreen, NSScreenSaverWindowLevel, NSWindowCollectionBehavior as Behavior};
+    use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
+
+    let scale = monitor.scale_factor();
+    let position = monitor.position().to_logical::<f64>(scale);
+    let width = monitor.size().to_logical::<f64>(scale).width;
+    let target = window.clone();
+    window.run_on_main_thread(move || {
+        let (Some(ns_window), Some(main_thread)) = (ns_window(&target), MainThreadMarker::new()) else { return };
+        ns_window.setLevel(NSScreenSaverWindowLevel);
+        ns_window.setCollectionBehavior(
+            Behavior::CanJoinAllSpaces | Behavior::FullScreenAuxiliary | Behavior::Stationary | Behavior::IgnoresCycle,
+        );
+        // Tauri counts down from the top of the main screen, which is the first one, AppKit up from its bottom
+        let Some(main_screen) = NSScreen::screens(main_thread).firstObject() else { return };
+        let y = main_screen.frame().size.height - position.y - HEIGHT;
+        let frame = NSRect::new(NSPoint::new(position.x, y), NSSize::new(width, HEIGHT));
+        ns_window.orderFrontRegardless();
+        // Last, because macOS moves the window below the menu bar while its level is still a normal one
+        ns_window.setFrame_display(frame, true);
+    })
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn place(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
+    let height = (HEIGHT * monitor.scale_factor()).round() as u32;
+    // The first move can change the scale factor of the window, which makes Windows resize it
+    window.set_position(*monitor.position())?;
+    window.set_size(tauri::PhysicalSize::new(monitor.size().width, height))?;
+    window.set_position(*monitor.position())?;
+    window.set_always_on_top(true)
+}
+
+/// Must be called on the main thread
+#[cfg(target_os = "macos")]
+fn ns_window(window: &WebviewWindow) -> Option<&objc2_app_kit::NSWindow> {
+    let pointer = window.ns_window().ok()?.cast::<objc2_app_kit::NSWindow>();
+    // SAFETY: Tauri returns the NSWindow of this window, which lives as long as the window
+    unsafe { pointer.as_ref() }
+}
+
+/// Must be called on the main thread
+#[cfg(target_os = "macos")]
+pub fn is_hovered(window: &WebviewWindow) -> bool {
+    let Some(ns_window) = ns_window(window) else { return false };
+    let mouse = objc2_app_kit::NSEvent::mouseLocation();
+    let frame = ns_window.frame();
+    (frame.origin.x..frame.origin.x + frame.size.width).contains(&mouse.x)
+        // The top edge belongs to the HUD: the mouse stops exactly there
+        && mouse.y >= frame.origin.y
+        && mouse.y <= frame.origin.y + frame.size.height
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn is_hovered(window: &WebviewWindow) -> bool {
+    let (Ok(mouse), Ok(position), Ok(size)) = (window.cursor_position(), window.outer_position(), window.outer_size())
+    else {
+        return false;
+    };
+    let (x, y) = (mouse.x - f64::from(position.x), mouse.y - f64::from(position.y));
+    (0.0..f64::from(size.width)).contains(&x) && (0.0..f64::from(size.height)).contains(&y)
+}
+
+/// The window lets clicks through and so gets no mouse events: the page is told when to fade
+pub fn set_faded(window: &WebviewWindow, faded: bool) -> tauri::Result<()> {
+    let opacity = if faded { "0.08" } else { "1" };
+    window.eval(format!(
+        "document.body.style.transition = 'opacity 0.22s ease-in-out'; document.body.style.opacity = '{opacity}';"
+    ))
+}

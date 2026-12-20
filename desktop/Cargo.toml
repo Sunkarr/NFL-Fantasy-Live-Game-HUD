@@ -1,0 +1,20 @@
+[package]
+name = "nfl-fantasy-hud"
+version = "0.0.0" # The app version is in ../VERSION
+description = "Prototype: the HUD overlay as a Tauri app for macOS and Windows"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSResponder", "NSScreen", "NSWindow"] }
+objc2-foundation = "0.3"
+
+[profile.release]
+strip = true
