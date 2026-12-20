@@ -66,7 +66,11 @@ fn main() {
             set_status(&handle, "Starting…");
             thread::spawn(move || {
                 match start(&handle) {
-                    Ok(()) => set_status(&handle, "Running"),
+                    Ok(()) => {
+                        set_status(&handle, "Running");
+                        // The tray icon can be hidden, so there must be another way to control and quit the app
+                        open_control_center(&handle);
+                    }
                     Err(error) => {
                         eprintln!("{error}");
                         set_status(&handle, &format!("Error: {error}"));
@@ -82,6 +86,9 @@ fn main() {
     app.run(|app, event| match event {
         // Closing the control center must not end the app
         RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+        // Opening the app again while it runs
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen { .. } if app.state::<Hud>().window().is_some() => open_control_center(app),
         RunEvent::Exit => {
             let child = app.state::<Hud>().backend.lock().unwrap().take();
             if let Some(child) = child {
@@ -216,26 +223,7 @@ fn on_menu(app: &AppHandle, id: &str) {
                 update_menu(app);
             }
         }
-        CONTROL_CENTER => {
-            let app = app.clone();
-            // Not in the event handler: creating a window there can deadlock on Windows
-            thread::spawn(move || {
-                let result = match app.get_webview_window(CONTROL_CENTER) {
-                    Some(window) => window.set_focus(),
-                    None => {
-                        let url = backend::url("/admin").parse().expect("the URL is valid");
-                        WebviewWindowBuilder::new(&app, CONTROL_CENTER, WebviewUrl::External(url))
-                            .title("NFL Fantasy HUD Control Center")
-                            .inner_size(1100.0, 800.0)
-                            .build()
-                            .and_then(|window| window.set_focus())
-                    }
-                };
-                if let Err(error) = result {
-                    eprintln!("Control center: {error}");
-                }
-            });
-        }
+        CONTROL_CENTER => open_control_center(app),
         _ => {
             if let Some(index) = id.strip_prefix("screen-").and_then(|index| index.parse().ok()) {
                 hud.screen.store(index, Relaxed);
@@ -244,4 +232,25 @@ fn on_menu(app: &AppHandle, id: &str) {
             }
         }
     }
+}
+
+fn open_control_center(app: &AppHandle) {
+    let app = app.clone();
+    // Not in the event handler: creating a window there can deadlock on Windows
+    thread::spawn(move || {
+        let result = match app.get_webview_window(CONTROL_CENTER) {
+            Some(window) => window.set_focus(),
+            None => {
+                let url = backend::url("/admin").parse().expect("the URL is valid");
+                WebviewWindowBuilder::new(&app, CONTROL_CENTER, WebviewUrl::External(url))
+                    .title("NFL Fantasy HUD Control Center")
+                    .inner_size(1100.0, 800.0)
+                    .build()
+                    .and_then(|window| window.set_focus())
+            }
+        };
+        if let Err(error) = result {
+            eprintln!("Control center: {error}");
+        }
+    });
 }

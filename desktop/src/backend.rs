@@ -35,7 +35,7 @@ pub fn is_healthy() -> bool {
     request().is_ok_and(|r| r.starts_with("HTTP/1.1 200") && r.contains("\"engine\":\"running\""))
 }
 
-/// Python and the directory with main.py: next to the executable, or the repository during development
+/// Python and the directory with main.py: in the Mac app, next to the executable on Windows, or in the repository
 fn locate() -> io::Result<(PathBuf, PathBuf)> {
     let (bundled, venv) = if cfg!(windows) {
         ("python/python.exe", ".venv/Scripts/python.exe")
@@ -44,8 +44,9 @@ fn locate() -> io::Result<(PathBuf, PathBuf)> {
     };
     let exe = env::current_exe()?;
     let exe_dir = exe.parent().unwrap_or(Path::new("."));
+    let resources = if cfg!(target_os = "macos") { exe_dir.join("../Resources") } else { exe_dir.to_path_buf() };
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    [(exe_dir.join(bundled), exe_dir.join("backend")), (repo.join(venv), repo)]
+    [(resources.join(bundled), resources.join("backend")), (repo.join(venv), repo)]
         .into_iter()
         .find(|(python, dir)| python.exists() && dir.join("main.py").exists())
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no Python runtime with the backend found"))

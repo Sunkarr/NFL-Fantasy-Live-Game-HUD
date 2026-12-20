@@ -10,8 +10,8 @@ It can't yet: settings (use the control center), saved settings, sound preview, 
 On macOS it has no Dock icon, because a plain window only floats above fullscreen apps of others that way. The Swift
 app avoids this with an `NSPanel`.
 
-The menu is the only way to control the app. Tools like Hidden Bar can hide its icon, then the app can only be stopped
-from the terminal. The real app needs a second way in, such as the settings window of the Swift app.
+The control center opens at the start and when the app is opened again, because tools like Hidden Bar can hide the menu
+bar icon. On macOS, `Cmd+Q` quits the app while that window is active.
 
 ## Run it
 
@@ -26,6 +26,8 @@ A backend that already runs on port 8080, for example the one of the Mac app, is
 ```bash
 PORT=8091 cargo run
 ```
+
+`./build_mac_app.sh` builds `NFL Fantasy HUD Prototype.app` in the repository, with everything in it.
 
 `HUD_SCREEN=1` starts on the second screen. Data and `backend.log` are in the app data folder under
 `com.nflfantasy.livehud.prototype`, separate from the Mac app.
