@@ -50,6 +50,11 @@ yarn-error.log*
 # macOS App & DMG builds
 *.app/
 *.dmg
+*.app.tar.gz
+*.sig
+/NFL-Fantasy-HUD-Windows-Setup.exe
+/latest.json
+*.key
 *.iconset/
 dmg_input/
 *.bak

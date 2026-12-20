@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use crate::{backend, change_settings, data_dir, overlay, selected_screen, settings::Settings, Hud, StatusKind};
 
 const LABEL: &str = "settings";
-const VERSION: &str = include_str!("../../VERSION");
+pub const VERSION: &str = include_str!("../../VERSION");
 const LINKS: [&str; 2] =
     ["https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD", "https://buymeacoffee.com/jonasbratschi"];
 

@@ -7,24 +7,36 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-and-release:
-    runs-on: macos-latest
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
+      - name: Check that the tag matches VERSION and that updates can be signed
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          [ "$GITHUB_REF_NAME" = "v$VERSION" ] || { echo "Tag $GITHUB_REF_NAME does not match VERSION $VERSION"; exit 1; }
+          [ -n "$KEY" ] || { echo "The secret TAURI_SIGNING_PRIVATE_KEY is missing, see desktop/README.md"; exit 1; }
+
+  windows:
+    needs: check
+    uses: ./.github/workflows/windows.yml
+
+  macos:
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0  # the build number is the number of commits
-
-      - name: Check that the tag matches VERSION and extract the changelog section
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          VERSION="$(tr -d '[:space:]' < VERSION)"
-          [ "$GITHUB_REF_NAME" = "v$VERSION" ] || { echo "Tag $GITHUB_REF_NAME does not match VERSION $VERSION"; exit 1; }
-          awk -v start="## [$VERSION]" '/^## /{inside = (index($0, start) == 1); next} inside' CHANGELOG.md > "$RUNNER_TEMP/release_notes.md"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -59,11 +71,55 @@ jobs:
           kill %1
           codesign --verify --deep --strict "$RESOURCES/../.."
 
+      - name: Package the update for installed apps
+        run: scripts/package_update.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            NFL-Fantasy-HUD.dmg
+            NFL-Fantasy-HUD.app.tar.gz
+          if-no-files-found: error
+
+  # Mac and Windows together, so that a release never lacks one of them
+  publish:
+    needs: [macos, windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+
+      - name: Extract the changelog section
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          awk -v start="## [$VERSION]" '/^## /{inside = (index($0, start) == 1); next} inside' CHANGELOG.md > "$RUNNER_TEMP/release_notes.md"
+
+      - name: Sign the updates for installed apps
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: scripts/sign_updates.sh "$RUNNER_TEMP/release_notes.md"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: NFL-Fantasy-HUD.dmg
+          fail_on_unmatched_files: true
+          files: |
+            NFL-Fantasy-HUD.dmg
+            NFL-Fantasy-HUD.app.tar.gz
+            NFL-Fantasy-HUD-Windows-Setup.exe
+            latest.json
           body_path: ${{ runner.temp }}/release_notes.md
           draft: false
           prerelease: false

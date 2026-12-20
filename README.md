@@ -1,7 +1,7 @@
 # 🏈 NFL Fantasy Live Game HUD
 
-Your fantasy league as a slim live overlay on top of any NFL stream. A macOS app for
-[Sleeper](https://sleeper.com) and [ESPN](https://fantasy.espn.com) leagues, made for game days on a TV or projector.
+Your fantasy league as a slim live overlay on top of any NFL stream. An app for macOS and
+Windows, for [Sleeper](https://sleeper.com) and [ESPN](https://fantasy.espn.com) leagues, made for game days on a TV or projector.
 
 ![The HUD with three matchups and a player card](docs/images/hud.png)
 
@@ -9,17 +9,21 @@ Your fantasy league as a slim live overlay on top of any NFL stream. A macOS app
 
 **[Website with all install steps](https://sunkarr.github.io/NFL-Fantasy-Live-Game-HUD/)**
 
-Requires a Mac with Apple Silicon and macOS 11 or newer.
-
-**Download:** get `NFL-Fantasy-HUD.dmg` from the
+**Mac** with Apple Silicon and macOS 11 or newer: get `NFL-Fantasy-HUD.dmg` from the
 [releases](https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases) and drag the app into *Applications*.
 If there is no release yet, build the app yourself (see [Development](#development)).
 
-The app isn't notarized by Apple, so macOS may refuse to open it. If you trust it, run this once:
+The Mac app isn't notarized by Apple, so macOS may refuse to open it. If you trust it, run this once:
 
 ```bash
 xattr -cr "/Applications/NFL Fantasy HUD.app"
 ```
+
+**Windows** 10 or 11 (64-bit): get `NFL-Fantasy-HUD-Windows-Setup.exe` from the same page and run it. It isn't signed, so
+SmartScreen may warn. If you trust it, choose *More info* and *Run anyway*.
+
+**Updates:** the app looks for a new version when the settings open and shows what has changed. *Install and Restart*
+does the rest; your settings are kept. *Check for Updates…* in the menu looks again.
 
 ## Features
 
@@ -82,7 +86,7 @@ source (1920 × 78). It can only be reached from the same computer.
 
 The app is a [Tauri](https://tauri.app) shell in Rust (`desktop/`) that shows a web overlay (`static/`) and bundles a
 Python backend (`main.py`, `src/`). The backend polls Sleeper and ESPN and pushes changes to the overlay over a
-WebSocket. [`desktop/README.md`](desktop/README.md) explains the shell and the Windows version, which is still untested.
+WebSocket. [`desktop/README.md`](desktop/README.md) explains the shell and the Windows version.
 
 You need the Xcode command line tools, [Rust](https://rustup.rs), and Python 3 to run the backend from the repository.
 
@@ -122,10 +126,19 @@ scripts/release.sh
 scripts/release.sh auto
 ```
 
-Pushing the tag lets GitHub Actions build the DMG and publish the release.
+Pushing the tag lets GitHub Actions build the app for macOS and Windows and publish the release. Installed apps then
+offer it. The signing key is explained in [`desktop/README.md`](desktop/README.md#updates).
 
 ## Support
 
 If the HUD makes your Sundays better, you can [buy me a coffee](https://buymeacoffee.com/jonasbratschi).
 
-This project is not affiliated with the NFL, Sleeper or ESPN.
+## Contributing
+
+Bug reports, ideas and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems
+privately, as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). This project is not affiliated with the NFL, Sleeper or ESPN. Their names, logos and player photos belong
+to their owners and are not covered by the license.

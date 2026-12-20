@@ -7,12 +7,14 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 ## [Unreleased]
 
 ### Added
+- Windows version with an installer.
 - Info buttons explain every setting when you hover over them.
 - Credits tab with the version number, the GitHub repository and a way to support the project.
+- The app updates itself: new versions show what has changed and are installed with one click.
 - All settings except the game week are saved and restored on the next start.
 
 ### Changed
-- The app has a new foundation that also prepares a Windows version. Your settings are kept.
+- The app has a new foundation that also runs on Windows. Your settings are kept.
 - The overlay for browsers and OBS can only be reached from the same computer, no longer from the whole network.
 - The menu bar item shows the football instead of "HUD".
 - The HUD is easier to read on projectors: larger scores, names, photos and badges, and a thicker points bar.

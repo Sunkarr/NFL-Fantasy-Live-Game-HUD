@@ -1,4 +1,4 @@
-const { invoke } = window.__TAURI__.core;
+const { invoke, Channel } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
 
 const RELEASES = 'https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases';
@@ -13,6 +13,7 @@ document.documentElement.classList.toggle('macos', navigator.userAgent.includes(
 let state;
 const leagueIds = {}; // By platform, to switch back and forth
 let updateTarget = RELEASES;
+let canInstall = false; // Otherwise the button opens updateTarget in the browser
 
 // Tabs -----------------------------------------------------------------------
 
@@ -146,6 +147,21 @@ function isNewer(remote, local) {
   return false;
 }
 
+// The release text is a section of CHANGELOG.md: headings and lists
+function showNotes(markdown) {
+  const notes = $('notes');
+  notes.replaceChildren();
+  for (const line of (markdown ?? '').split(/\r?\n/)) {
+    const [, heading] = line.match(/^#+\s+(.*)/) ?? [];
+    const [, entry] = line.match(/^[-*]\s+(.*)/) ?? [];
+    if (entry && notes.lastChild?.nodeName !== 'UL') notes.append(document.createElement('ul'));
+    const parent = entry ? notes.lastChild : notes;
+    const text = (heading ?? entry ?? line).replace(/`|\*\*/g, '').trim();
+    if (text) parent.appendChild(document.createElement(heading ? 'h2' : entry ? 'li' : 'p')).textContent = text;
+  }
+  notes.hidden = !notes.hasChildNodes();
+}
+
 function showUpdate(text, button) {
   $('update-text').textContent = text;
   $('update-button').textContent = button ?? '';
@@ -169,7 +185,10 @@ async function checkForUpdates(asked) {
       const ending = state.platform === 'macos' ? /\.dmg$/i : /windows.*\.(exe|msi|zip)$/i;
       const file = release.assets.find((asset) => ending.test(asset.name));
       updateTarget = file?.browser_download_url ?? release.html_url;
-      showUpdate(`Version ${version} is available.`, file ? 'Download' : 'Show Release');
+      // Releases made by scripts/sign_updates.sh have it. Without it, only the download is possible
+      canInstall = Boolean(file) && release.assets.some((asset) => asset.name === 'latest.json');
+      showUpdate(`Version ${version} is available.`, canInstall ? 'Install and Restart' : file ? 'Download' : 'Show Release');
+      showNotes(release.body);
     } else if (asked) {
       showUpdate('You have the newest version.');
     }
@@ -179,12 +198,26 @@ async function checkForUpdates(asked) {
   }
 }
 
+async function installUpdate() {
+  if (!canInstall) return invoke('open_link', { url: updateTarget });
+  showUpdate('Downloading the update…');
+  const progress = new Channel();
+  progress.onmessage = (percent) => showUpdate(percent < 100 ? `Downloading the update… ${percent} %` : 'Installing the update…');
+  try {
+    await invoke('install_update', { progress }); // Restarts the app
+  } catch (error) {
+    console.error(error);
+    canInstall = false;
+    showUpdate("The update can't be installed. Download it instead.", 'Download');
+  }
+}
+
 // Start ----------------------------------------------------------------------
 
 for (const link of document.querySelectorAll('[data-link]')) {
   link.addEventListener('click', () => invoke('open_link', { url: link.dataset.link }));
 }
-$('update-button').addEventListener('click', () => invoke('open_link', { url: updateTarget }));
+$('update-button').addEventListener('click', installUpdate);
 $('logs').addEventListener('click', () => invoke('view_logs'));
 $('restart').addEventListener('click', () => invoke('restart_backend'));
 $('quit').addEventListener('click', () => invoke('quit'));

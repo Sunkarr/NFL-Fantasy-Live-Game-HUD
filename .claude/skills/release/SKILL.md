@@ -35,8 +35,12 @@ Only when the user asks for one.
    Pass `patch`, `minor`, `major` or `X.Y.Z` only if the user wants a different version.
 4. Run `./create_dmg.sh` and test the app. This quits a running app and **replaces
    `/Applications/NFL Fantasy HUD.app`**, if installed.
-5. Ask before publishing. Then `git push origin main vX.Y.Z`. The tag makes GitHub Actions build the DMG and
-   publish the GitHub release, with the changelog section as text. Installed apps then offer the update.
+5. Ask before publishing. Then `git push origin main vX.Y.Z`. The tag makes GitHub Actions build the DMG,
+   the Windows installer and the signed updates and publish the GitHub release, with the changelog section as text. Installed apps show that text
+   and install the update with one click. This needs the secret `TAURI_SIGNING_PRIVATE_KEY`, see `desktop/README.md`.
+   Never replace the key: installed apps would refuse every further update.
+6. Check that the release has `NFL-Fantasy-HUD.dmg`, `NFL-Fantasy-HUD.app.tar.gz`,
+   `NFL-Fantasy-HUD-Windows-Setup.exe` and `latest.json`.
 
 If a release that isn't pushed yet turns out broken, ask the user before removing its commit and tag.
 Once pushed, never move a tag: fix the problem and release a patch.

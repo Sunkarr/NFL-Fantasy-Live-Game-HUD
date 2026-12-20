@@ -2,8 +2,9 @@ name: Windows build
 
 on:
   push:
-    branches: [tauri-prototype]
+    branches: ['windows**']
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -11,65 +12,83 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 60
     env:
-      # https://github.com/astral-sh/python-build-standalone/releases (checksum: SHA256SUMS of the release)
-      PYTHON_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20260924/cpython-3.12.14%2B20260924-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
-      PYTHON_SHA256: c5bf8edfe858c1df9891be498b5bbc8761d383df5b9790658b088fea4870433a
-      APP: NFL-Fantasy-HUD
+      SETUP: NFL-Fantasy-HUD-Windows-Setup.exe
 
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # the build number is the number of commits
 
-      - name: Build the app
+      - name: Test the app shell
         working-directory: desktop
-        run: |
-          export HUD_BUILD_NUMBER="$(git rev-list --count HEAD)" HUD_DEV_COMMIT="$(git rev-parse --short HEAD)"
-          cargo test --locked
-          cargo build --release --locked --features tauri/custom-protocol
+        run: cargo test --locked
 
-      - name: Add the backend and its Python runtime
-        run: |
-          mkdir -p "$APP/backend/data"
-          cp desktop/target/release/nfl-fantasy-hud.exe "$APP/NFL Fantasy HUD.exe"
-          cp -R main.py VERSION src static "$APP/backend/"
-          cp data/players_cache.json "$APP/backend/data/"
-          rm "$APP/backend/static/admin.html"  # Only for development
-          curl -fsSL --retry 3 -o python.tar.gz "$PYTHON_URL"
-          echo "$PYTHON_SHA256 *python.tar.gz" | sha256sum -c -
-          tar -xzf python.tar.gz -C "$APP"
-          "$APP/python/python.exe" -E -s -m pip install -q --disable-pip-version-check --only-binary=:all: -r requirements.txt
+      - name: Build the installer
+        shell: bash
+        run: scripts/build_windows_app.sh
 
-      - name: Check that the app shows the overlay and takes its backend along when it is killed
+      - name: Install, start, update and uninstall the app
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+          $dir = "$env:LOCALAPPDATA\NFL Fantasy HUD"
+          $exe = "$dir\NFL Fantasy HUD.exe"
           $log = "$env:APPDATA\NFL Fantasy HUD\backend.log"
-          $app = Start-Process "$env:APP\NFL Fantasy HUD.exe" -PassThru
-          $connected = $false
-          foreach ($i in 1..90) {
-            # Only the page inside the window opens this connection
-            if ((Test-Path $log) -and (Select-String -Quiet "WebSocket client connected" $log)) { $connected = $true; break }
-            Start-Sleep 1
+
+          function Wait-For($what, $seconds, $condition) {
+            foreach ($i in 1..($seconds * 2)) {
+              if (& $condition) { return }
+              Start-Sleep -Milliseconds 500
+            }
+            if (Test-Path $log) { Get-Content $log }
+            throw "Timeout: $what"
           }
-          if (Test-Path $log) { Get-Content $log }
-          if (-not $connected) { throw "The overlay did not connect to the backend" }
+          function Get-App { Get-Process "NFL Fantasy HUD" -ErrorAction SilentlyContinue }
+          function Test-Port { [bool](Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue) }
+          function Wait-Overlay {
+            # Only the page inside the window opens this connection
+            Wait-For "the overlay connects to the backend" 90 {
+              (Test-Path $log) -and (Select-String -Quiet "WebSocket client connected" $log)
+            }
+          }
+          function Install($arguments) {
+            $setup = Start-Process ".\$env:SETUP" $arguments -PassThru
+            if (-not $setup.WaitForExit(180000)) { throw "The installer hangs" }
+            if ($setup.ExitCode -ne 0) { throw "The installer failed: $($setup.ExitCode)" }
+          }
+
+          "== Install"
+          Install "/S"
+          $old = Start-Process $exe -PassThru
+          Wait-Overlay
           Start-Sleep 5
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
           [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
           $image.Save("$PWD\screenshot.png")
-          Stop-Process -Force $app.Id
-          foreach ($i in 1..20) {
-            if (-not (Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue)) { exit 0 }
-            Start-Sleep 1
+
+          "== Update while the app runs, with the arguments of Tauri's updater"
+          Set-Content "$dir\python\from-an-old-version.txt" "x"
+          Set-Content "$env:APPDATA\NFL Fantasy HUD\settings.json" '{"leagueId":"42"}'
+          Install "/P /UPDATE /R /ARGS"
+          Wait-For "the new app starts" 30 { (Get-App) -and (Get-App).Id -ne $old.Id }
+          if (Test-Path "$dir\python\from-an-old-version.txt") { throw "Files of the old version are left" }
+          Wait-For "the backend answers" 90 {
+            try { (Invoke-RestMethod http://127.0.0.1:8080/health -TimeoutSec 2).engine -eq "running" } catch { $false }
           }
-          throw "The backend is still running"
+          Wait-Overlay
+          if (-not (Select-String -Quiet '"42"' "$env:APPDATA\NFL Fantasy HUD\settings.json")) { throw "The settings are gone" }
+
+          "== The backend ends with the app, also when it is killed"
+          Get-App | Stop-Process -Force
+          Wait-For "the backend ends" 20 { -not (Test-Port) }
+
+          "== Uninstall"
+          Start-Process "$dir\uninstall.exe" "/S"
+          Wait-For "the app is removed" 60 { -not (Test-Path $dir) }
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -80,5 +99,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NFL-Fantasy-HUD-Windows
-          path: ${{ env.APP }}
+          name: windows
+          path: ${{ env.SETUP }}

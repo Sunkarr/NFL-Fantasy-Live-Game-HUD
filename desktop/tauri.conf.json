@@ -15,5 +15,12 @@
   },
   "bundle": {
     "icon": ["icons/icon.png", "icons/icon.ico"]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDExQTE3MzVDOTZGNEUzMUUKUldRZTQvU1dYSE9oRWFyR0NhZDlrcEg4aEpXd0V5NGYrdlJKWFlwNVB3aGJncTcwdnU3Rjk4Ni8K",
+      "requireSignedVersion": true
+    }
   }
 }

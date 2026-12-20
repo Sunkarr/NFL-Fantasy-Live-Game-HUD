@@ -6,6 +6,7 @@ mod menu;
 mod overlay;
 mod settings;
 mod settings_window;
+mod update;
 
 use std::{
     path::PathBuf,
@@ -78,6 +79,7 @@ fn main() {
     #[cfg(windows)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| settings_window::open(app, None)));
     let app = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             settings_window::get_state,
             settings_window::update_settings,
@@ -87,6 +89,7 @@ fn main() {
             settings_window::restart_backend,
             settings_window::close_settings,
             settings_window::quit,
+            update::install_update,
         ])
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .setup(|app| {
