@@ -150,18 +150,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (/Windows/.test(navigator.userAgent)) selectTab(document.getElementById('tab-windows'));
 
-    // The links lead to the test builds until there is a finished release
-    fetch('https://api.github.com/repos/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases/latest')
-        .then(response => response.ok ? response.json() : { assets: [] })
-        .then(({ assets }) => {
-            const links = [['mac', 'NFL-Fantasy-HUD.dmg'], ['windows', 'NFL-Fantasy-HUD-Windows-Setup.exe']]
-                .map(([os, name]) => [os, assets.find(asset => asset.name === name)]);
-            if (!links.every(([, asset]) => asset)) return;
-            links.forEach(([os, asset]) => { document.getElementById(`download-${os}`).href = asset.browser_download_url; });
-            document.getElementById('preview-note').hidden = true;
-        })
-        .catch(console.error);
-
     // Show the matching install steps after a click on a download
     ['mac', 'windows'].forEach(os => {
         document.getElementById(`download-${os}`).addEventListener('click', () => {
