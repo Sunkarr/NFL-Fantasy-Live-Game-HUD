@@ -45,7 +45,7 @@ Wenn du den Stream im Browser schaust (z. B. **NFL Game Pass (DAZN), RTL+, YouTu
 
 ### 🪟 Methode 2: Native macOS App ("Ghost"-Overlay mit Apple Silicon & WebKit)
 Wenn du den Stream über eine separate App oder einen beliebigen Video-Player schaust:
-* Die native Swift App (`NFL Fantasy HUD.app`) öffnet ein rahmenloses, transparentes Floating Panel am oberen Bildschirmrand:
+* Die native App (Tauri, Quellcode in `desktop/`) (`NFL Fantasy HUD.app`) öffnet ein rahmenloses, transparentes Floating Panel am oberen Bildschirmrand:
   - **Always-on-Top Floating Panel** (Level `.screenSaver`): Schwebt dauerhaft über jedem Vollbild-Stream (auch über anderen Spaces & Vollbild-Apps).
   - **100% Click-Through & Intelligente Hover-Transparenz**:
     - Maus- und Klick-Events gehen nahtlos durch (`ignoresMouseEvents`), sodass Browser-Tabs und Video-Player darunter uneingeschränkt klickbar sind.
