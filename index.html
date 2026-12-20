@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFL Fantasy HUD - Your League Live on Top of the Game</title>
+    <meta name="description" content="NFL Fantasy HUD shows your Sleeper or ESPN fantasy league as a slim live overlay on top of any NFL stream.">
+    <meta property="og:title" content="NFL Fantasy HUD">
+    <meta property="og:description" content="Your fantasy league as a slim live overlay on top of any NFL stream.">
+    <meta property="og:image" content="https://sunkarr.github.io/NFL-Fantasy-Live-Game-HUD/img/logo.png">
+    <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+    <div class="glow-orb"></div>
+    <div class="glow-orb orange"></div>
+    <div class="glow-orb bottom"></div>
+
+    <header>
+        <nav class="container">
+            <a href="#" class="logo">
+                <img src="img/logo.svg" alt="">
+                <span>NFL Fantasy HUD</span>
+            </a>
+            <div class="nav-links">
+                <a href="#hud">The HUD</a>
+                <a href="#features">Features</a>
+                <a href="#install-guide">Install</a>
+                <a href="https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD" target="_blank" rel="noopener" class="github-link">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                    </svg>
+                    GitHub
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero container">
+            <div class="hero-content fade-in">
+                <div class="badge">For Sleeper &amp; ESPN leagues</div>
+                <h1>Your <span class="highlight">Fantasy</span> League, Live on the Game.</h1>
+                <p>A slim overlay on top of any NFL stream. Scores, big plays and injuries from your league, made for game days on a TV or projector.</p>
+
+                <div class="cta-group">
+                    <!-- No links yet: add href and remove role and aria-disabled when the downloads are ready -->
+                    <a class="btn btn-primary" id="download-mac" role="link" aria-disabled="true" title="Coming soon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+                        </svg>
+                        Download for Mac
+                    </a>
+                    <a class="btn btn-secondary" id="download-windows" role="link" aria-disabled="true" title="Coming soon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M1 1h10.5v10.5H1zM12.5 1H23v10.5H12.5zM1 12.5h10.5V23H1zM12.5 12.5H23V23H12.5z"/>
+                        </svg>
+                        Download for Windows
+                    </a>
+                </div>
+                <p class="sub-cta">Downloads are coming soon. The Mac version requires Apple Silicon and macOS 11 or later.</p>
+            </div>
+
+            <div class="hero-visual fade-in delay-1" aria-hidden="true">
+                <div class="glass-card tv">
+                    <div class="tv-screen">
+                        <svg class="field" viewBox="0 0 620 388" preserveAspectRatio="xMidYMid slice">
+                            <defs>
+                                <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0" stop-color="#0c2417"/>
+                                    <stop offset="1" stop-color="#1c5a37"/>
+                                </linearGradient>
+                                <linearGradient id="stands" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0" stop-color="#0b0e14"/>
+                                    <stop offset="1" stop-color="#1b2330"/>
+                                </linearGradient>
+                                <radialGradient id="light">
+                                    <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
+                                    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                                </radialGradient>
+                            </defs>
+                            <rect width="620" height="125" fill="url(#stands)"/>
+                            <rect y="120" width="620" height="268" fill="url(#turf)"/>
+                            <g stroke="#fff" stroke-opacity=".28" stroke-width="2"><path d="M-248 120L-860 400"/><path d="M-186 120L-730 400"/><path d="M-124 120L-600 400"/><path d="M-62 120L-470 400"/><path d="M0 120L-340 400"/><path d="M62 120L-210 400"/><path d="M124 120L-80 400"/><path d="M186 120L50 400"/><path d="M248 120L180 400"/><path d="M310 120L310 400"/><path d="M372 120L440 400"/><path d="M434 120L570 400"/><path d="M496 120L700 400"/><path d="M558 120L830 400"/><path d="M620 120L960 400"/><path d="M682 120L1090 400"/><path d="M744 120L1220 400"/><path d="M806 120L1350 400"/><path d="M868 120L1480 400"/></g>
+                            <path d="M0 120H620" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+                            <path d="M434 120L570 400" stroke="#ffd84d" stroke-width="4" stroke-opacity=".85"/>
+                            <ellipse cx="90" cy="80" rx="190" ry="110" fill="url(#light)"/>
+                            <ellipse cx="530" cy="80" rx="190" ry="110" fill="url(#light)"/>
+                            <g transform="translate(310 262) rotate(-24) scale(.42)">
+                                <path d="M0-82C56-82 128-20 128 0S56 82 0 82-128 20-128 0-56-82 0-82Z" fill="#9a4a1c"/>
+                                <path d="M-84-62Q-58 0-84 62M84-62Q58 0 84 62" fill="none" stroke="#fff" stroke-width="12"/>
+                                <path d="M-42 0H42M-30-18V18M-10-18V18M10-18V18M30-18V18" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+                            </g>
+                        </svg>
+                        <div class="hud" data-live>
+                        <div class="hud-week"><span>WK</span>7</div>
+                        <div class="hud-match m1">
+                            <div class="hud-teams">
+                                <span class="hud-avatar" style="--team: var(--cyan)">A</span><span class="hud-dots" style="--team: var(--cyan)"><i></i></span>
+                                <span class="hud-scores"><span>115.3</span><i>·</i><span class="leading">119.8</span></span>
+                                <span class="hud-avatar" style="--team: var(--pink)">B</span>
+                            </div>
+                            <div class="score-bar"><span style="--team: var(--cyan); width: 49.0%"></span><span style="--team: var(--pink); width: 51.0%"></span></div>
+                            <div class="time-bar"><span style="width: 35%"></span><span style="width: 30%"></span></div>
+                        </div>
+                        <div class="hud-card" style="--team: var(--cyan)">
+                            <div class="hud-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.4" fill="#94a3b8"/><path d="M3 24c0-6 4-9 9-9s9 3 9 9z" fill="#64748b"/></svg><b>QB</b></div>
+                            <div class="hud-who"><strong>M. Carter</strong><span>Team A</span></div>
+                            <span class="hud-tag rank">#1</span>
+                            <span class="hud-points">25.0</span>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="hud" class="hud-section container fade-in">
+            <div class="section-header">
+                <span class="badge">The HUD</span>
+                <h2>Every Matchup at a Glance</h2>
+                <p>One thin bar at the top of the screen tells you where your league stands.</p>
+            </div>
+            <div class="hud-frame" aria-hidden="true">
+                <div class="hud" data-live>
+                <div class="hud-week"><span>WK</span>7</div>
+                <div class="hud-match m1">
+                    <div class="hud-teams">
+                        <span class="hud-avatar" style="--team: var(--cyan)">A</span><span class="hud-dots" style="--team: var(--cyan)"><i></i></span>
+                        <span class="hud-scores"><span>115.3</span><i>·</i><span class="leading">119.8</span></span>
+                        <span class="hud-avatar" style="--team: var(--pink)">B</span>
+                    </div>
+                    <div class="score-bar"><span style="--team: var(--cyan); width: 49.0%"></span><span style="--team: var(--pink); width: 51.0%"></span></div>
+                    <div class="time-bar"><span style="width: 35%"></span><span style="width: 30%"></span></div>
+                </div>
+                <div class="hud-match m2">
+                    <div class="hud-teams">
+                        <span class="hud-avatar" style="--team: var(--purple)">C</span>
+                        <span class="hud-scores"><span>98.4</span><i>·</i><span class="leading">113.6</span></span>
+                        <span class="hud-dots right" style="--team: var(--amber)"><i></i><i></i></span><span class="hud-avatar" style="--team: var(--amber)">D</span>
+                    </div>
+                    <div class="score-bar"><span style="--team: var(--purple); width: 46.4%"></span><span style="--team: var(--amber); width: 53.6%"></span></div>
+                    <div class="time-bar"><span style="width: 23%"></span><span style="width: 38%"></span></div>
+                </div>
+                <div class="hud-match m3">
+                    <div class="hud-teams">
+                        <span class="hud-avatar" style="--team: var(--green)">E</span>
+                        <span class="hud-scores"><span class="leading">144.9</span><i>·</i><span>108.8</span></span>
+                        <span class="hud-avatar" style="--team: var(--red)">F</span>
+                    </div>
+                    <div class="score-bar"><span style="--team: var(--green); width: 57.1%"></span><span style="--team: var(--red); width: 42.9%"></span></div>
+                    <div class="time-bar"><span style="width: 43%"></span><span style="width: 28%"></span></div>
+                </div>
+                <div class="hud-card" style="--team: var(--cyan)">
+                    <div class="hud-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.4" fill="#94a3b8"/><path d="M3 24c0-6 4-9 9-9s9 3 9 9z" fill="#64748b"/></svg><b>QB</b></div>
+                    <div class="hud-who"><strong>M. Carter</strong><span>Team A</span></div>
+                    <span class="hud-tag rank">#1</span>
+                    <span class="hud-points">25.0</span>
+                </div>
+                </div>
+            </div>
+            <dl class="legend">
+                <div class="legend-item">
+                    <dt aria-hidden="true"><span class="hud-scores"><span class="leading">126</span><i>·</i><span>121</span></span></dt>
+                    <dd><strong>White score</strong>This team is in the lead.</dd>
+                </div>
+                <div class="legend-item">
+                    <dt aria-hidden="true"><span class="score-bar"><span style="--team: var(--cyan); width: 60%"></span><span style="--team: var(--pink); width: 40%"></span></span></dt>
+                    <dd><strong>Colored bar</strong>How the points are split between both teams.</dd>
+                </div>
+                <div class="legend-item">
+                    <dt aria-hidden="true"><span class="time-bar"><span style="width: 35%"></span><span style="width: 25%"></span></span></dt>
+                    <dd><strong>Gray bar</strong>Playing time your starters have used up.</dd>
+                </div>
+                <div class="legend-item">
+                    <dt aria-hidden="true"><span class="hud-dots" style="--team: var(--amber)"><i></i><i></i></span></dt>
+                    <dd><strong>Dots</strong>Starters whose team is in the red zone.</dd>
+                </div>
+                <div class="legend-item">
+                    <dt aria-hidden="true"><span class="hud-tag rank">#1</span></dt>
+                    <dd><strong>Rank</strong>Position rank in your league this week.</dd>
+                </div>
+                <div class="legend-item">
+                    <dt aria-hidden="true"><span class="hud-tag ques">QUES</span><span class="hud-tag out">OUT</span></dt>
+                    <dd><strong>Injury status</strong>From questionable to injured reserve.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="features" class="features-section container">
+            <div class="section-header fade-in">
+                <span class="badge">Features</span>
+                <h2>Built for Game Day</h2>
+                <p>Follow your league without a second screen and without missing a snap.</p>
+            </div>
+            <div class="features-grid fade-in">
+                <div class="feature-tile">
+                    <div class="feature-visual" aria-hidden="true">
+                        <div class="hud-match ">
+                            <div class="hud-teams">
+                                <span class="hud-avatar" style="--team: var(--cyan)">A</span>
+                                <span class="hud-scores"><span class="leading">126.8</span><i>·</i><span>121.7</span></span>
+                                <span class="hud-avatar" style="--team: var(--pink)">B</span>
+                            </div>
+                            <div class="score-bar bar-shift"><span style="--team: var(--cyan); width: 51.0%"></span><span style="--team: var(--pink); width: 49.0%"></span></div>
+                            <div class="time-bar"><span style="width: 35%"></span><span style="width: 30%"></span></div>
+                        </div>
+                    </div>
+                    <h3>Live Matchups</h3>
+                    <p>All scores of your league in the managers' colors. Larger leagues move step by step or as a ticker.</p>
+                </div>
+                <div class="feature-tile">
+                    <div class="feature-visual redzone" aria-hidden="true">
+                        <i style="--team: var(--cyan); --to: 82%; top: 28%"></i>
+                        <i style="--team: var(--amber); --to: 70%; top: 62%; animation-delay: 0.4s"></i>
+                    </div>
+                    <h3>Red Zone</h3>
+                    <p>A dot lights up for each starter whose team is in the red zone, so you know when to look up.</p>
+                </div>
+                <div class="feature-tile">
+                    <div class="feature-visual" aria-hidden="true">
+                        <div class="hud-card" style="--team: var(--amber)">
+                            <div class="hud-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.4" fill="#94a3b8"/><path d="M3 24c0-6 4-9 9-9s9 3 9 9z" fill="#64748b"/></svg><b>WR</b></div>
+                            <div class="hud-who"><strong>D. Brooks</strong><span>🏈 TOUCHDOWN</span></div>
+                            <span class="hud-tag" hidden></span>
+                            <span class="hud-points">+6.4</span>
+                            <div class="hud-timer"></div>
+                        </div>
+                    </div>
+                    <h3>Big Plays</h3>
+                    <p>A card shows who scored, how, and for how many points. Optional sounds make sure nobody misses it.</p>
+                </div>
+                <div class="feature-tile">
+                    <div class="feature-visual" aria-hidden="true">
+                        <div class="hud-card" style="--team: var(--purple)">
+                            <div class="hud-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.4" fill="#94a3b8"/><path d="M3 24c0-6 4-9 9-9s9 3 9 9z" fill="#64748b"/></svg><b>RB</b></div>
+                            <div class="hud-who"><strong>T. Hayes</strong><span>Ankle</span></div>
+                            <span class="hud-tag ques">QUES</span>
+                            <span class="hud-points">13.6</span>
+                        </div>
+                    </div>
+                    <h3>Injuries</h3>
+                    <p>See right away when a player in your league gets hurt, with the body part and the current status.</p>
+                </div>
+                <div class="feature-tile">
+                    <div class="feature-visual through" aria-hidden="true">
+                        <div class="hud">
+                        <div class="hud-match ">
+                            <div class="hud-teams">
+                                <span class="hud-avatar" style="--team: var(--purple)">C</span>
+                                <span class="hud-scores"><span>98.4</span><i>·</i><span class="leading">113.6</span></span>
+                                <span class="hud-avatar" style="--team: var(--amber)">D</span>
+                            </div>
+                            <div class="score-bar"><span style="--team: var(--purple); width: 46.4%"></span><span style="--team: var(--amber); width: 53.6%"></span></div>
+                            <div class="time-bar"><span style="width: 23%"></span><span style="width: 38%"></span></div>
+                        </div>
+                        </div>
+                        <svg class="pointer" viewBox="0 0 24 24"><path d="M5 2l14 11h-7l4 8-3 1.5-4-8-4 5z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>
+                    </div>
+                    <h3>Stays Out of the Way</h3>
+                    <p>Clicks go through to the stream, and the HUD fades while the mouse is over it.</p>
+                </div>
+                <div class="feature-tile">
+                    <div class="feature-visual displays" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="15.5" cy="12" r="2.8"/><path d="M5.5 10.5h3M5.5 13.5h3M6 17v2M18 17v2"/></svg>
+                    </div>
+                    <h3>Any Display</h3>
+                    <p>Pick the laptop, a TV, a projector or an AirPlay screen. For streams, add the HUD to OBS as a browser source.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="install-guide" class="install-section container fade-in">
+            <div class="glass-card install-card">
+                <div class="section-header">
+                    <h2>How to Install</h2>
+                    <p>These steps are for the Mac. The Windows steps will follow with the Windows version.</p>
+                </div>
+                <div class="install-steps">
+                    <div class="step-item">
+                        <span class="step-number">1</span>
+                        <h3>Download DMG</h3>
+                        <p>Click <strong>Download for Mac</strong> above to get the latest <code>NFL-Fantasy-HUD.dmg</code>.</p>
+                    </div>
+                    <div class="step-item">
+                        <span class="step-number">2</span>
+                        <h3>Move to Applications</h3>
+                        <p>Double-click the DMG and drag <code>NFL Fantasy HUD.app</code> into your <strong>Applications</strong> folder.</p>
+                    </div>
+                    <div class="step-item">
+                        <span class="step-number">3</span>
+                        <h3>Allow the App</h3>
+                        <p>The app isn't notarized by Apple. If macOS refuses to open it and you trust it, run this once in <strong>Terminal</strong>:</p>
+                        <div class="terminal-command-box">
+                            <code id="terminal-command">xattr -cr "/Applications/NFL Fantasy HUD.app"</code>
+                            <button type="button" class="copy-btn" id="terminal-copy-btn">Copy</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Terminal Simulator -->
+                <div class="terminal-container" aria-hidden="true">
+                    <div class="terminal-header">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                        <span class="terminal-title">zsh</span>
+                    </div>
+                    <div class="terminal-body">
+                        <div><span class="terminal-prompt">you@macbook ~ %</span> <span id="terminal-typed"></span><span class="terminal-cursor" id="terminal-cursor"></span></div>
+                        <div id="terminal-new-prompt" hidden><span class="terminal-prompt">you@macbook ~ %</span> <span class="terminal-cursor"></span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="setup" class="install-section container fade-in">
+            <div class="glass-card install-card">
+                <div class="section-header">
+                    <h2>Connect Your League</h2>
+                </div>
+                <div class="install-steps">
+                    <div class="step-item">
+                        <span class="step-number">1</span>
+                        <h3>Enter the League ID</h3>
+                        <p>It's the number in the address of your league page:</p>
+                        <ul>
+                            <li><strong>Sleeper</strong><br><code>sleeper.com/leagues/&lt;ID&gt;</code></li>
+                            <li><strong>ESPN</strong><br><code>fantasy.espn.com/…?leagueId=&lt;ID&gt;</code></li>
+                        </ul>
+                    </div>
+                    <div class="step-item">
+                        <span class="step-number">2</span>
+                        <h3>Pick Screen &amp; Alerts</h3>
+                        <p>Choose the screen in the <strong>Display</strong> tab, and highlights, injuries and sounds in the <strong>Alerts</strong> tab.</p>
+                    </div>
+                    <div class="step-item">
+                        <span class="step-number">3</span>
+                        <h3>Kick Off</h3>
+                        <p>Click <strong>Save &amp; Close</strong>. The HUD appears at the top of the chosen screen.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="support-section container fade-in">
+            <h2>Enjoying Your Sundays?</h2>
+            <p>If the HUD makes them better, you can support the project.</p>
+            <a href="https://buymeacoffee.com/jonasbratschi" target="_blank" rel="noopener" class="btn btn-coffee">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/>
+                </svg>
+                Buy me a coffee
+            </a>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 Jonas Bratschi. Built with passion.</p>
+            <p>Not affiliated with the NFL, Sleeper or ESPN.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

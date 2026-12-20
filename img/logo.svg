@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="45 45 422 422">
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="256" y1="45" x2="256" y2="467">
+      <stop offset="0" stop-color="#FF7A0D"/>
+      <stop offset="1" stop-color="#E04705"/>
+    </linearGradient>
+    <!-- Stripes and laces are cut out of the ball, so the background shows through -->
+    <mask id="cut" maskUnits="userSpaceOnUse" x="-256" y="-256" width="512" height="512">
+      <rect x="-256" y="-256" width="512" height="512" fill="#fff"/>
+      <g fill="none" stroke="#000" stroke-linecap="round">
+        <path stroke-width="12" d="M-84 -110Q-58 0 -84 110M84 -110Q58 0 84 110"/>
+        <path stroke-width="11" d="M-42 0H42M-30 -18V18M-10 -18V18M10 -18V18M30 -18V18"/>
+      </g>
+    </mask>
+  </defs>
+  <rect x="45" y="45" width="422" height="422" rx="90" fill="url(#bg)"/>
+  <rect x="46" y="46" width="420" height="420" rx="89" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2"/>
+  <g transform="translate(256 256) rotate(-42) scale(1.2)">
+    <path mask="url(#cut)" fill="#fff" stroke="#fff" stroke-width="19" stroke-linejoin="round" d="M0 -82C56.3 -82 128 -19.7 128 0C128 19.7 56.3 82 0 82C-56.3 82 -128 19.7 -128 0C-128 -19.7 -56.3 -82 0 -82Z"/>
+  </g>
+</svg>
