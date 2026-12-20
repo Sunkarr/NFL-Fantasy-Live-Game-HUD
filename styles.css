@@ -1028,7 +1028,7 @@ nav {
     border-radius: 16px;
     padding: 42px 24px 28px;
     position: relative;
-    transition: all 0.3s ease;
+    transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
 }
 
 .step-item:hover {
@@ -1123,7 +1123,7 @@ nav {
     font-size: 0.72rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background 0.2s ease, border-color 0.2s ease;
     flex-shrink: 0;
 }
 
@@ -1141,6 +1141,7 @@ nav {
 /* Terminal Simulator */
 .terminal-container {
     max-width: 680px;
+    width: 100%;
     margin: 50px auto 0;
     border-radius: 12px;
     overflow: hidden;
@@ -1204,6 +1205,77 @@ nav {
 
 @keyframes terminal-blink {
     50% { background-color: transparent; }
+}
+
+/* Both panels share one place, so that switching does not change the height of the page */
+.install-panels {
+    display: grid;
+}
+
+.install-panels > * {
+    display: grid;
+    grid-area: 1 / 1 / span 2;
+    grid-template-rows: subgrid;
+    min-width: 0;
+}
+
+.install-panels > .inactive {
+    visibility: hidden;
+}
+
+/* Explorer window */
+.explorer .terminal-title {
+    left: 16px;
+    transform: none;
+    font-family: var(--font-main);
+}
+
+.explorer-buttons {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+}
+
+.explorer-buttons i {
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--text-secondary);
+}
+
+.explorer-buttons i:first-child {
+    height: 0;
+    border-width: 1px 0 0;
+}
+
+.explorer-buttons i:last-child {
+    border: 0;
+    background:
+        linear-gradient(45deg, transparent 45%, var(--text-secondary) 45% 55%, transparent 55%),
+        linear-gradient(-45deg, transparent 45%, var(--text-secondary) 45% 55%, transparent 55%);
+}
+
+.explorer .terminal-body {
+    padding: 8px;
+    font-family: var(--font-main);
+}
+
+.explorer .terminal-body div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    border-radius: 6px;
+}
+
+.explorer .terminal-body .selected {
+    background: rgba(255, 122, 13, 0.16);
+}
+
+.explorer svg,
+.explorer img {
+    width: 18px;
+    height: 18px;
 }
 
 /* Footer */
@@ -1332,6 +1404,11 @@ footer p {
 
     .install-card {
         padding: 44px 20px 32px;
+    }
+
+    /* Room for the wrapped command, so that typing does not move the page */
+    .terminal-body {
+        min-height: 172px;
     }
 }
 

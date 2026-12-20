@@ -295,6 +295,7 @@
                         <button type="button" role="tab" id="tab-windows" aria-controls="steps-windows" aria-selected="false" tabindex="-1">Windows</button>
                     </div>
                 </div>
+                <div class="install-panels">
                 <div id="steps-mac" role="tabpanel" aria-labelledby="tab-mac">
                 <div class="install-steps">
                     <div class="step-item">
@@ -332,7 +333,8 @@
                     </div>
                 </div>
                 </div>
-                <div class="install-steps" id="steps-windows" role="tabpanel" aria-labelledby="tab-windows" hidden>
+                <div class="inactive" id="steps-windows" role="tabpanel" aria-labelledby="tab-windows">
+                <div class="install-steps">
                     <div class="step-item">
                         <span class="step-number">1</span>
                         <h3>Download ZIP</h3>
@@ -348,6 +350,21 @@
                         <h3>Start the App</h3>
                         <p>Open <code>NFL Fantasy HUD.exe</code>. The app isn't signed, so SmartScreen may warn. If you trust it, click <strong>More info</strong> and <strong>Run anyway</strong>.</p>
                     </div>
+                </div>
+
+                <!-- The unpacked folder -->
+                <div class="terminal-container explorer" aria-hidden="true">
+                    <div class="terminal-header">
+                        <span class="terminal-title">NFL-Fantasy-HUD</span>
+                        <span class="explorer-buttons"><i></i><i></i><i></i></span>
+                    </div>
+                    <div class="terminal-body">
+                        <div><svg viewBox="0 0 24 24" fill="#ffbd2e"><path d="M3 5h6l2 2h10v12H3z"/></svg>backend</div>
+                        <div><svg viewBox="0 0 24 24" fill="#ffbd2e"><path d="M3 5h6l2 2h10v12H3z"/></svg>python</div>
+                        <div class="selected"><img src="img/logo.svg" alt="">NFL Fantasy HUD.exe</div>
+                    </div>
+                </div>
+                </div>
                 </div>
             </div>
         </section>

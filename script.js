@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const selected = other === tab;
             other.setAttribute('aria-selected', selected);
             other.tabIndex = selected ? 0 : -1;
-            document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
+            document.getElementById(other.getAttribute('aria-controls')).classList.toggle('inactive', !selected);
         });
     }
 
