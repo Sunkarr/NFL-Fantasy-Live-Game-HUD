@@ -48,15 +48,15 @@
                 <p>A slim overlay on top of any NFL stream. Scores, big plays and injuries from your league, made for game days on a TV or projector.</p>
 
                 <div class="cta-group">
-                    <!-- No links yet: add href and remove role, aria-disabled and title when the downloads are ready -->
+                    <!-- The test builds. script.js switches to the newest release as soon as there is one -->
                     <div class="split-btn">
-                        <a class="split-half" id="download-mac" role="link" aria-disabled="true" title="Coming soon">
+                        <a class="split-half" id="download-mac" href="https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases/download/preview/NFL-Fantasy-HUD.dmg">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
                             </svg>
                             <span><small>Download for</small> Mac</span>
                         </a>
-                        <a class="split-half" id="download-windows" role="link" aria-disabled="true" title="Coming soon">
+                        <a class="split-half" id="download-windows" href="https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases/download/preview/NFL-Fantasy-HUD-Windows-Setup.exe">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path d="M1 1h10.5v10.5H1zM12.5 1H23v10.5H12.5zM1 12.5h10.5V23H1zM12.5 12.5H23V23H12.5z"/>
                             </svg>
@@ -70,7 +70,7 @@
                         Buy me a coffee
                     </a>
                 </div>
-                <p class="sub-cta">Downloads are coming soon. The Mac version requires Apple Silicon and macOS 11 or later.</p>
+                <p class="sub-cta"><span id="preview-note">These are test builds of the first version. </span>Requires a Mac with Apple Silicon and macOS 11 or later, or Windows 10 or 11 (64-bit).</p>
             </div>
 
             <div class="hero-visual fade-in delay-1" aria-hidden="true">
@@ -337,31 +337,29 @@
                 <div class="install-steps">
                     <div class="step-item">
                         <span class="step-number">1</span>
-                        <h3>Download ZIP</h3>
-                        <p>Click <strong>Download for Windows</strong> above to get the latest version. There is no installer.</p>
+                        <h3>Download the Installer</h3>
+                        <p>Click <strong>Download for Windows</strong> above to get the installer.</p>
                     </div>
                     <div class="step-item">
                         <span class="step-number">2</span>
-                        <h3>Unpack the Folder</h3>
-                        <p>Right-click the ZIP, choose <strong>Extract All</strong> and keep all files of the folder together.</p>
+                        <h3>Run the Installer</h3>
+                        <p>Open the file. It isn't signed, so SmartScreen may warn. If you trust it, click <strong>More info</strong> and <strong>Run anyway</strong>.</p>
                     </div>
                     <div class="step-item">
                         <span class="step-number">3</span>
                         <h3>Start the App</h3>
-                        <p>Open <code>NFL Fantasy HUD.exe</code>. The app isn't signed, so SmartScreen may warn. If you trust it, click <strong>More info</strong> and <strong>Run anyway</strong>.</p>
+                        <p>Open <strong>NFL Fantasy HUD</strong> from the Start menu. You don't need administrator rights.</p>
                     </div>
                 </div>
 
-                <!-- The unpacked folder -->
+                <!-- The downloaded installer -->
                 <div class="terminal-container explorer" aria-hidden="true">
                     <div class="terminal-header">
-                        <span class="terminal-title">NFL-Fantasy-HUD</span>
+                        <span class="terminal-title">Downloads</span>
                         <span class="explorer-buttons"><i></i><i></i><i></i></span>
                     </div>
                     <div class="terminal-body">
-                        <div><svg viewBox="0 0 24 24" fill="#ffbd2e"><path d="M3 5h6l2 2h10v12H3z"/></svg>backend</div>
-                        <div><svg viewBox="0 0 24 24" fill="#ffbd2e"><path d="M3 5h6l2 2h10v12H3z"/></svg>python</div>
-                        <div class="selected"><img src="img/logo.svg" alt="">NFL Fantasy HUD.exe</div>
+                        <div class="selected"><img src="img/logo.svg" alt="">NFL-Fantasy-HUD-Windows-Setup.exe</div>
                     </div>
                 </div>
                 </div>
