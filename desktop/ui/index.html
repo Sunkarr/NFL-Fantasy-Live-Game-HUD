@@ -7,28 +7,49 @@
   <script src="settings.js" defer></script>
 </head>
 <body>
-  <nav role="tablist">
-    <button role="tab" id="tab-credits" aria-controls="credits">Credits</button>
-    <button role="tab" id="tab-league" aria-controls="league">League</button>
-    <button role="tab" id="tab-display" aria-controls="display">Display</button>
-    <button role="tab" id="tab-alerts" aria-controls="alerts">Alerts</button>
-  </nav>
+  <svg hidden>
+    <symbol id="i-credits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" /><path d="M12 11v5.5M10.4 11H12M10.2 16.5h3.6" /><circle cx="12" cy="7.6" r="0.6" fill="currentColor" /></symbol>
+    <symbol id="i-league" viewBox="0 0 40 24"><circle cx="20" cy="8" r="3.8" /><path d="M12.5 20.2c0-4 3.2-6 7.5-6s7.5 2 7.5 6z" /><circle cx="8.5" cy="9" r="3" /><path d="M10.5 14.5c-.6-.2-1.3-.3-2-.3-3.6 0-6 1.8-6 5h7" /><circle cx="31.5" cy="9" r="3" /><path d="M29.5 14.5c.6-.2 1.3-.3 2-.3 3.6 0 6 1.8 6 5h-7" /></symbol>
+    <symbol id="i-display" viewBox="0 0 26 24"><rect x="1.8" y="3" width="22.4" height="14.5" rx="2" /><path d="M3 4.5h20V16H3z" fill="currentColor" fill-opacity="0.35" stroke="none" /><path d="M10.5 17.5v3M15.5 17.5v3M8.5 21h9" /></symbol>
+    <symbol id="i-alerts" viewBox="0 0 24 24"><path d="M4 17.5c1.8-1.6 2.2-3.2 2.2-7.5 0-3.6 2.3-6.2 5.8-6.2s5.8 2.6 5.8 6.2c0 4.3.4 5.9 2.2 7.5z" /><path d="M12 3.8V2.6M9.8 20a2.3 2.3 0 0 0 4.4 0" /></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" /><path d="M12 11v5.5M10.3 11H12M10 16.5h4" /><circle cx="12" cy="7.4" r="0.7" fill="currentColor" /></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><g stroke-width="2"><path d="M10 14a4.5 4.5 0 0 0 6.6.4l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5" /><path d="M14 10a4.5 4.5 0 0 0-6.6-.4l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5" /></g></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 7h13v5.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 12.5z" fill="currentColor" /><path d="M17 8.5h1.5a2.5 2.5 0 0 1 0 5.5H17M2.5 20h16" stroke-width="2" /></symbol>
+  </svg>
+
+  <header data-tauri-drag-region>
+    <div id="title" data-tauri-drag-region></div>
+    <nav role="tablist" data-tauri-drag-region>
+      <button role="tab" id="tab-credits" aria-controls="credits"><svg aria-hidden="true"><use href="#i-credits" /></svg>Credits</button>
+      <button role="tab" id="tab-league" aria-controls="league"><svg aria-hidden="true"><use href="#i-league" /></svg>League</button>
+      <button role="tab" id="tab-display" aria-controls="display"><svg aria-hidden="true"><use href="#i-display" /></svg>Display</button>
+      <button role="tab" id="tab-alerts" aria-controls="alerts"><svg aria-hidden="true"><use href="#i-alerts" /></svg>Alerts</button>
+    </nav>
+  </header>
 
   <main>
     <section id="credits" role="tabpanel" aria-labelledby="tab-credits">
       <img src="icon.png" alt="" width="96" height="96" />
       <h1>NFL Fantasy HUD</h1>
       <p id="version" class="selectable"></p>
-      <p>A live broadcast overlay for your fantasy league.<br />Works with Sleeper and ESPN, on top of any stream.</p>
+      <p id="about">A live broadcast overlay for your fantasy league.<br />Works with Sleeper and ESPN, on top of any stream.</p>
       <p id="update" role="status" hidden>
         <span id="update-text"></span>
         <button id="update-button" class="primary" hidden></button>
       </p>
-      <button class="link" data-link="https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD">GitHub Repository</button>
-      <button class="link" data-link="https://buymeacoffee.com/jonasbratschi">Buy Me a Coffee (Support)</button>
+      <hr />
+      <button class="link" data-link="https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD"><svg aria-hidden="true"><use href="#i-link" /></svg>GitHub Repository</button>
+      <button class="link support" data-link="https://buymeacoffee.com/jonasbratschi"><svg aria-hidden="true"><use href="#i-coffee" /></svg>Buy Me a Coffee (Support)</button>
     </section>
 
     <section id="league" role="tabpanel" aria-labelledby="tab-league" hidden>
+      <div class="intro">
+        <img src="icon.png" alt="" width="56" height="56" />
+        <div>
+          <h1>NFL Fantasy HUD</h1>
+          <p>Your fantasy league as a live overlay on top of any stream.<br />Enter your league, pick a display and you're ready to go.</p>
+        </div>
+      </div>
       <h2>Your League</h2>
       <div class="group">
         <div class="row" data-info="The service your fantasy league runs on.">
@@ -39,7 +60,7 @@
           </select>
         </div>
         <div class="row" data-info="The number in the address of your league page.&#10;&#10;Sleeper: sleeper.com/leagues/&lt;League ID&gt;&#10;ESPN: fantasy.espn.com/football/league?leagueId=&lt;League ID&gt;&#10;&#10;Press Return to apply it.">
-          <label for="leagueId">League ID:</label>
+          <label for="leagueId" id="leagueLabel">Sleeper League ID:</label>
           <input id="leagueId" inputmode="numeric" autocomplete="off" spellcheck="false" />
         </div>
         <div class="row" data-info="Live follows the current NFL week automatically. Pick a week to look at its matchups instead. After a restart the HUD is back on Live.">

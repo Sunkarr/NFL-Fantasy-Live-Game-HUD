@@ -152,7 +152,7 @@ fn start(app: &AppHandle) {
     }();
     match result {
         Ok(()) => {
-            set_status(app, StatusKind::Running, "Connected");
+            set_status(app, StatusKind::Running, &format!("Live Game Engine Connected ({})", backend::url("")));
             push_settings(app);
         }
         Err(error) => set_status(app, StatusKind::Error, &error.to_string()),

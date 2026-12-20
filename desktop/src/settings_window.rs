@@ -3,6 +3,8 @@
 use std::{ffi::OsStr, process::Command, sync::atomic::Ordering::Relaxed, thread};
 
 use serde::Serialize;
+#[cfg(target_os = "macos")]
+use tauri::window::{Effect, EffectsBuilder};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::{backend, change_settings, data_dir, overlay, selected_screen, settings::Settings, Hud, StatusKind};
@@ -34,19 +36,33 @@ pub fn open(app: &AppHandle, section: Option<Section>) {
                 .and_then(|()| window.unminimize())
                 .and_then(|()| window.set_focus())
                 .and_then(|()| window.eval(format!("window.show?.('{hash}')"))),
-            None => WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App(format!("index.html#{hash}").into()))
-                .title("NFL Fantasy HUD")
-                .inner_size(560.0, 560.0)
-                .resizable(false)
-                .maximizable(false)
-                .center()
-                .build()
-                .and_then(|window| window.set_focus()),
+            None => create(&app, hash),
         };
         if let Err(error) = result {
             eprintln!("Settings window: {error}");
         }
     });
+}
+
+fn create(app: &AppHandle, hash: &str) -> tauri::Result<()> {
+    let page = WebviewUrl::App(format!("index.html#{hash}").into());
+    let builder = WebviewWindowBuilder::new(app, LABEL, page)
+        .title("NFL Fantasy HUD")
+        .resizable(false)
+        .maximizable(false)
+        .center();
+    // The page draws title and toolbar as one, on the material of native windows
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .inner_size(520.0, 454.0)
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .minimizable(false)
+        .transparent(true)
+        .effects(EffectsBuilder::new().effect(Effect::WindowBackground).build());
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.inner_size(520.0, 428.0);
+    builder.build()?.set_focus()
 }
 
 /// Tells an open window to ask for the state again

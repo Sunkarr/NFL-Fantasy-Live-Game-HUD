@@ -7,6 +7,9 @@ const LATEST = 'https://api.github.com/repos/Sunkarr/NFL-Fantasy-Live-Game-HUD/r
 const SELECTS = ['platform', 'mode', 'speed', 'soundTheme', 'injurySoundTheme'];
 const CHECKS = ['highlightsEnabled', 'soundEnabled', 'injuriesEnabled', 'injurySoundEnabled'];
 
+// Only macOS has a page that reaches into the title bar, see settings_window.rs
+document.documentElement.classList.toggle('macos', navigator.userAgent.includes('Mac OS X') && !/Chrome/.test(navigator.userAgent));
+
 let state;
 const leagueIds = {}; // By platform, to switch back and forth
 let updateTarget = RELEASES;
@@ -20,6 +23,9 @@ function selectTab(name) {
     tab.tabIndex = selected ? 0 : -1;
     $(tab.getAttribute('aria-controls')).hidden = !selected;
   }
+  const title = name === 'credits' ? 'Welcome to NFL Fantasy HUD' : $(`tab-${name}`).textContent;
+  $('title').textContent = title;
+  window.__TAURI__.window.getCurrentWindow().setTitle(title);
   hideInfo();
 }
 
@@ -61,7 +67,7 @@ function hideInfo() {
 for (const row of document.querySelectorAll('[data-info]')) {
   const button = document.createElement('button');
   button.className = 'info';
-  button.textContent = 'i';
+  button.innerHTML = '<svg aria-hidden="true"><use href="#i-info" /></svg>';
   button.setAttribute('aria-label', `Info: ${row.dataset.info}`);
   for (const event of ['mouseenter', 'focus', 'click']) button.addEventListener(event, () => showInfo(button));
   for (const event of ['mouseleave', 'blur']) button.addEventListener(event, hideInfo);
@@ -74,6 +80,7 @@ for (let week = 1; week <= 18; week++) $('week').add(new Option(`Week ${week}`, 
 
 function updateControls() {
   const espn = $('platform').value === 'espn';
+  $('leagueLabel').textContent = `${espn ? 'ESPN' : 'Sleeper'} League ID:`;
   $('leagueId').placeholder = espn ? 'e.g. 1162468' : 'e.g. 1390344846723543040';
   // Sound settings have no effect while their alert or sound is turned off
   $('soundEnabled').disabled = !$('highlightsEnabled').checked;
@@ -92,7 +99,7 @@ window.refresh = async () => {
   $('screen').replaceChildren(...state.screens.map((screen) => new Option(screen.label, screen.name)));
   $('screen').value = state.screen;
   $('version').textContent = state.versionText;
-  $('status').textContent = state.status === 'running' && state.hidden ? 'Connected, the HUD is hidden' : state.statusText;
+  $('status').textContent = state.status === 'running' && state.hidden ? 'Live Game Engine Connected, the HUD is hidden' : state.statusText;
   $('status').className = state.status;
   $('restart').hidden = state.status !== 'error';
   updateControls();
@@ -144,6 +151,7 @@ function showUpdate(text, button) {
   $('update-button').textContent = button ?? '';
   $('update-button').hidden = !button;
   $('update').hidden = false;
+  $('about').hidden = true; // There is only room for one of them
 }
 
 async function checkForUpdates(asked) {
