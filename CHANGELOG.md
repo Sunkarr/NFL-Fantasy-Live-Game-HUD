@@ -1,0 +1,25 @@
+# Changelog
+
+Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased", in one of the sections
+`Breaking`, `Added`, `Changed`, `Removed` or `Fixed`. They decide the next version number
+(see `scripts/release.sh`).
+
+## [Unreleased]
+
+### Added
+- Info buttons explain every setting when you hover over them.
+- Credits tab with the version number, the GitHub repository and a way to support the project.
+- All settings except the game week are saved and restored on the next start.
+
+### Changed
+- The HUD is easier to read on projectors: larger scores, names, photos and badges, and a thicker points bar.
+- The leading score is white instead of blue, the other one is dimmed.
+- Player, highlight and injury cards also show the manager, the kind of play or the injured body part.
+- The setup window is split into the tabs Credits, League, Display and Alerts, and opens with Credits.
+- Redesigned football logo.
+- The player list and an optional `.env` are now in `~/Library/Application Support/NFL Fantasy HUD`.
+
+### Fixed
+- The app works on Macs without Python or a copy of the repository: it now includes its backend.
+- Quitting the app also stops its backend.
+- Switching the game week back to Live had no effect.

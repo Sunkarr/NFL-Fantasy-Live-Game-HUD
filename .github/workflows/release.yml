@@ -16,6 +16,15 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the build number is the number of commits
+
+      - name: Check that the tag matches VERSION and extract the changelog section
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          [ "$GITHUB_REF_NAME" = "v$VERSION" ] || { echo "Tag $GITHUB_REF_NAME does not match VERSION $VERSION"; exit 1; }
+          awk -v start="## [$VERSION]" '/^## /{inside = (index($0, start) == 1); next} inside' CHANGELOG.md > "$RUNNER_TEMP/release_notes.md"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -40,11 +49,21 @@ jobs:
           chmod +x build_mac_app.sh create_dmg.sh
           ./create_dmg.sh
 
+      - name: Check that the bundled backend starts
+        run: |
+          RESOURCES="$PWD/NFL Fantasy HUD.app/Contents/Resources"
+          cd "$RESOURCES/backend"
+          HUD_DATA_DIR="$RUNNER_TEMP/hud-data" "$RESOURCES/python/bin/python3" -E -s -B main.py &
+          curl -fsS --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/health | tee "$RUNNER_TEMP/health.json"
+          grep -q "\"version\":\"$(cat VERSION)\"" "$RUNNER_TEMP/health.json"
+          kill %1
+          codesign --verify --deep --strict "$RESOURCES/../.."
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: NFL-Fantasy-HUD.dmg
-          generate_release_notes: true
+          body_path: ${{ runner.temp }}/release_notes.md
           draft: false
           prerelease: false
