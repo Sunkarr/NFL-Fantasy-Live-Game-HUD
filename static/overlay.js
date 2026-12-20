@@ -722,8 +722,8 @@ class NFLGameHUD {
       if (this.dom.highlightContainer) {
         this.dom.highlightContainer.innerHTML = `
           <div class="spotlight-pill mvp-pill pregame-pill">
-            <div class="spotlight-avatar-wrap" style="display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(255,255,255,0.06); border-radius: 50%;">
-              🏈
+            <div class="spotlight-avatar-wrap" style="display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.06); border-radius: 50%;">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(-35 12 12)"/><path d="M9.5 14.5l5-5M10.5 11l2.5 2.5M11.8 9.7l2.5 2.5M9.2 12.3l2.5 2.5"/></svg>
             </div>
             <div class="spotlight-info"><span class="spotlight-player-name">Awaiting Kickoff</span></div>
           </div>
@@ -905,30 +905,15 @@ class NFLGameHUD {
   getHighlightHeaderInfo(hl) {
     const type = (hl.highlight_type || '').toLowerCase();
     const isTD = hl.is_touchdown || type === 'touchdown';
-    const isOver10 = (hl.delta_points || 0) >= 10.0;
-    const flameIcon = isOver10 ? '🔥' : '';
 
     if (isTD) {
-      return {
-        emoji: '🏈' + flameIcon,
-        label: 'TOUCHDOWN'
-      };
+      return { label: 'TOUCHDOWN' };
     } else if (type === 'field_goal' || hl.position === 'K') {
-      return {
-        emoji: '🎯' + flameIcon,
-        label: 'FIELD GOAL'
-      };
+      return { label: 'FIELD GOAL' };
     } else if (type === 'def_stop' || (hl.position === 'DEF' && !isTD)) {
-      return {
-        emoji: '🛡️' + flameIcon,
-        label: 'DEF STOP'
-      };
-    } else {
-      return {
-        emoji: '⚡' + flameIcon,
-        label: 'BIG PLAY'
-      };
+      return { label: 'DEF STOP' };
     }
+    return { label: 'BIG PLAY' };
   }
 
   getOwnerColor(event) {
@@ -990,7 +975,7 @@ class NFLGameHUD {
     this.renderSpotlightCard(hl, {
       cardClass: 'live-highlight',
       color: this.getOwnerColor(hl),
-      metaText: `${header.emoji} ${header.label}`,
+      metaText: header.label,
       points: `+${hl.delta_points.toFixed(1)}`,
       timerSec: durationSec
     });
@@ -1118,17 +1103,14 @@ class NFLGameHUD {
 
   updateSoundUI() {
     const btn = this.dom.soundToggleBtn;
-    const icon = this.dom.soundIcon;
     if (!btn) return;
 
     if (this.soundEnabled) {
       btn.classList.remove('is-muted');
-      if (icon) icon.textContent = '🔊';
       btn.title = "Highlight Sound: ON (Press 'M' to mute)";
       btn.setAttribute('aria-label', 'Mute highlight sound');
     } else {
       btn.classList.add('is-muted');
-      if (icon) icon.textContent = '🔇';
       btn.title = "Highlight Sound: MUTED (Press 'M' to unmute)";
       btn.setAttribute('aria-label', 'Unmute highlight sound');
     }
@@ -1144,7 +1126,7 @@ class NFLGameHUD {
     localStorage.setItem('nfl_hud_sound_enabled', this.soundEnabled ? 'true' : 'false');
     this.updateSoundUI();
 
-    const toastMsg = this.soundEnabled ? '🔊 Sound FX Enabled' : '🔇 Sound FX Muted';
+    const toastMsg = this.soundEnabled ? 'Sound FX Enabled' : 'Sound FX Muted';
     this.showToast(toastMsg);
 
     if (this.soundEnabled) {
@@ -1341,7 +1323,7 @@ class NFLGameHUD {
         if (topBar) {
           const isHidden = topBar.style.transform === 'translateY(-100%)';
           topBar.style.transform = isHidden ? 'translateY(0%)' : 'translateY(-100%)';
-          this.showToast(isHidden ? '👁️ HUD Visible' : '🙈 HUD Hidden (Press H to restore)');
+          this.showToast(isHidden ? 'HUD Visible' : 'HUD Hidden (Press H to restore)');
         }
       }
     });

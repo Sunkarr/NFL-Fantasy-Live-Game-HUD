@@ -6,6 +6,12 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+### Changed
+- The HUD shows no emojis anymore, in highlight cards, hints and player titles.
+
+### Fixed
+- Touchdowns show up as TOUCHDOWN instead of BIG PLAY, also when the detailed stats arrive later than the points.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

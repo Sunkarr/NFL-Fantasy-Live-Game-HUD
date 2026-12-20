@@ -364,7 +364,7 @@ class HUDStateEngine:
                 manager_name="Cyber Blitz",
                 points=34.6,
                 headshot_url="https://sleepercdn.com/content/nfl/players/4984.jpg",
-                title="👑 #1 QB · CYBER BLITZ",
+                title="#1 QB · CYBER BLITZ",
                 color_accent="#00f0ff",
                 is_free_agent=False,
                 is_starter=True,
@@ -396,7 +396,7 @@ class HUDStateEngine:
                 manager_name="Neon Titans",
                 points=29.4,
                 headshot_url="https://sleepercdn.com/content/nfl/players/6813.jpg",
-                title="👑 #1 RB · NEON TITANS",
+                title="#1 RB · NEON TITANS",
                 color_accent="#ff00aa",
                 is_free_agent=False,
                 is_starter=True,
@@ -428,7 +428,7 @@ class HUDStateEngine:
                 manager_name="Quantum Knights",
                 points=27.2,
                 headshot_url="https://sleepercdn.com/content/nfl/players/6794.jpg",
-                title="👑 #1 WR · QUANTUM KNIGHTS",
+                title="#1 WR · QUANTUM KNIGHTS",
                 color_accent="#a855f7",
                 is_free_agent=False,
                 is_starter=True,
@@ -460,7 +460,7 @@ class HUDStateEngine:
                 manager_name="Golden Strikers",
                 points=19.8,
                 headshot_url="https://sleepercdn.com/content/nfl/players/1466.jpg",
-                title="👑 #1 TE · GOLDEN STRIKERS",
+                title="#1 TE · GOLDEN STRIKERS",
                 color_accent="#ffaa00",
                 is_free_agent=False,
                 is_starter=True,
@@ -476,7 +476,7 @@ class HUDStateEngine:
                 manager_name="Cyber Blitz",
                 points=15.0,
                 headshot_url="https://sleepercdn.com/content/nfl/players/11533.jpg",
-                title="👑 #1 K · CYBER BLITZ",
+                title="#1 K · CYBER BLITZ",
                 color_accent="#00f0ff",
                 is_free_agent=False,
                 is_starter=True,
@@ -492,7 +492,7 @@ class HUDStateEngine:
                 manager_name="Emerald Vipers",
                 points=18.0,
                 headshot_url="https://sleepercdn.com/images/team_logos/nfl/min.png",
-                title="👑 #1 DEF · EMERALD VIPERS",
+                title="#1 DEF · EMERALD VIPERS",
                 color_accent="#00e676",
                 is_free_agent=False,
                 is_starter=True,
@@ -520,6 +520,60 @@ class HUDStateEngine:
             display_settings=self.display_settings
         )
         return self.current_state
+
+    TD_STAT_KEYS = ("rush_td", "rec_td", "pass_td", "def_td", "def_st_td", "st_td", "fum_rec_td", "td")
+    FG_STAT_KEYS = ("fgm", "fgm_50p", "fgm_40_49", "fgm_30_39", "fgm_20_29", "fgm_0_19")
+
+    @staticmethod
+    def _stat_increased(cur: Dict[str, Any], old: Dict[str, Any], keys) -> bool:
+        return any(float(cur.get(k, 0) or 0) > float(old.get(k, 0) or 0) for k in keys)
+
+    @classmethod
+    def _stats_show_scoring_play(cls, cur: Dict[str, Any], old: Dict[str, Any]) -> bool:
+        return cls._stat_increased(cur, old, cls.TD_STAT_KEYS + cls.FG_STAT_KEYS)
+
+    @classmethod
+    def _classify_highlight(
+        cls,
+        pos: str,
+        delta: float,
+        cur_pstats: Dict[str, Any],
+        old_pstats: Dict[str, Any],
+        scoring_settings: Optional[Dict[str, Any]] = None,
+    ):
+        """Return (highlight_type, is_touchdown) for a jump of `delta` fantasy points.
+
+        The stats decide when they show the play. When they haven't changed since the last
+        refresh (they lag behind the points), a jump worth at least a touchdown in the league's
+        scoring counts as one for offensive players.
+        """
+        scoring = scoring_settings or {}
+        cur = cur_pstats or {}
+        old = old_pstats or {}
+
+        if cls._stat_increased(cur, old, cls.TD_STAT_KEYS):
+            return "touchdown", True
+        if pos == "K" or cls._stat_increased(cur, old, cls.FG_STAT_KEYS):
+            return "field_goal", False
+        if pos == "DEF":
+            return "def_stop", False
+
+        stats_stale = cur == old
+        if stats_stale and pos in ("QB", "RB", "WR", "TE"):
+            def td_value(key: str, default: float) -> float:
+                try:
+                    return float(scoring.get(key, default) or default)
+                except (TypeError, ValueError):
+                    return default
+
+            if pos == "QB":
+                threshold = min(td_value("pass_td", 4.0), td_value("rush_td", 6.0))
+            else:
+                threshold = min(td_value("rush_td", 6.0), td_value("rec_td", 6.0))
+            if delta >= threshold:
+                return "touchdown", True
+
+        return "big_play", False
 
     async def refresh_state(self, is_initial: bool = False) -> HUDState:
         """Fetch latest live data from Sleeper and NFL APIs, compute score deltas, and detect live injuries."""
@@ -553,6 +607,7 @@ class HUDStateEngine:
                     self.nfl_tracker.fetch_injuries()
                 )
             scoring_settings = league_info.get("scoring_settings", {}) if isinstance(league_info, dict) else {}
+            fresh_stats_loaded = False
 
             # Fast-path: Check if users and rosters match cached fingerprints
             users_fp = id(users)
@@ -859,28 +914,29 @@ class HUDStateEngine:
                                 
                                 cur_pstats = p_stats or {}
                                 old_pstats = self.prev_player_stats.get(str(pid), {})
-                                
-                                td_keys = ["rush_td", "rec_td", "pass_td", "def_td", "td"]
-                                has_td = any(
-                                    float(cur_pstats.get(k, 0) or 0) > float(old_pstats.get(k, 0) or 0)
-                                    for k in td_keys
-                                )
-                                if not has_td and delta >= 6.0 and pos in ["QB", "RB", "WR", "TE"] and not old_pstats:
-                                    has_td = True
+
+                                # Matchup points refresh faster than the detailed stats. If the stats
+                                # don't show the scoring play yet, load them fresh once per refresh.
+                                if not fresh_stats_loaded and not self._stats_show_scoring_play(cur_pstats, old_pstats):
+                                    fresh_stats_loaded = True
+                                    weekly_stats = await self.sleeper.get_weekly_stats(
+                                        season=season, week=current_week, season_type=season_type, force_refresh=True
+                                    )
+                                    p_stats = (weekly_stats.get(str(pid)) if weekly_stats else None) or p_stats
+                                    cur_pstats = p_stats or {}
+
+                                hl_type, has_td = self._classify_highlight(pos, delta, cur_pstats, old_pstats, scoring_settings)
 
                                 bench_suffix = " (Bench)" if not is_starter else ""
-                                if has_td:
-                                    hl_type = "touchdown"
-                                    desc = f"Touchdown{bench_suffix} (+{round(delta, 1)} pts)"
-                                elif pos == "K" or any(float(cur_pstats.get(k, 0) or 0) > float(old_pstats.get(k, 0) or 0) for k in ["fgm", "fgm_50p", "fgm_40_49"]):
-                                    hl_type = "field_goal"
-                                    desc = f"Field Goal{bench_suffix} (+{round(delta, 1)} pts)"
-                                elif pos == "DEF":
-                                    hl_type = "touchdown" if has_td else "def_stop"
-                                    desc = f"{'Defensive TD' if has_td else 'Defensive Stop'}{bench_suffix} (+{round(delta, 1)} pts)"
+                                round_delta = round(delta, 1)
+                                if hl_type == "touchdown":
+                                    desc = f"{'Defensive TD' if pos == 'DEF' else 'Touchdown'}{bench_suffix} (+{round_delta} pts)"
+                                elif hl_type == "field_goal":
+                                    desc = f"Field Goal{bench_suffix} (+{round_delta} pts)"
+                                elif hl_type == "def_stop":
+                                    desc = f"Defensive Stop{bench_suffix} (+{round_delta} pts)"
                                 else:
-                                    hl_type = "big_play"
-                                    desc = f"Big Play{bench_suffix} (+{round(delta, 1)} pts)"
+                                    desc = f"Big Play{bench_suffix} (+{round_delta} pts)"
 
                                 highlight = HighlightEvent(
                                     id=str(uuid.uuid4())[:8],
@@ -999,8 +1055,7 @@ class HUDStateEngine:
                 pos_players = [p for p in active_by_position.get(pos, []) if round(p.get("points", 0.0), 2) != 0.0]
                 pos_players.sort(key=lambda p: p["points"], reverse=True)
                 for rank, p in enumerate(pos_players, start=1):
-                    crown = "👑 " if rank == 1 else ""
-                    p_title = f"{crown}#{rank} {pos} · {p['manager_name'].upper()}"
+                    p_title = f"#{rank} {pos} · {p['manager_name'].upper()}"
 
                     idle_spotlights.append(IdleSpotlight(
                         player_id=p["player_id"],
@@ -1025,8 +1080,7 @@ class HUDStateEngine:
                     pos_players = [p for p in pos_raw if round(p.get("points", 0.0), 2) != 0.0]
                     pos_players.sort(key=lambda p: p["points"], reverse=True)
                     for rank, p in enumerate(pos_players, start=1):
-                        crown = "👑 " if rank == 1 else ""
-                        p_title = f"{crown}#{rank} {pos} · {p['manager_name'].upper()}"
+                        p_title = f"#{rank} {pos} · {p['manager_name'].upper()}"
 
                         idle_spotlights.append(IdleSpotlight(
                             player_id=p["player_id"],
