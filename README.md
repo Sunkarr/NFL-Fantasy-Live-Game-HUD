@@ -5,6 +5,22 @@ Your fantasy league as a slim live overlay on top of any NFL stream. A macOS app
 
 ![The HUD with three matchups and a player card](docs/images/hud.png)
 
+## Installation
+
+**[Website with all install steps](https://sunkarr.github.io/NFL-Fantasy-Live-Game-HUD/)**
+
+Requires a Mac with Apple Silicon and macOS 11 or newer.
+
+**Download:** get `NFL-Fantasy-HUD.dmg` from the
+[releases](https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases) and drag the app into *Applications*.
+If there is no release yet, build the app yourself (see [Development](#development)).
+
+The app isn't notarized by Apple, so macOS may refuse to open it. If you trust it, run this once:
+
+```bash
+xattr -cr "/Applications/NFL Fantasy HUD.app"
+```
+
 ## Features
 
 - **Live matchups**: scores, the points split in the managers' colors, and how much playing time is used up.
@@ -29,20 +45,6 @@ Your fantasy league as a slim live overlay on top of any NFL stream. A macOS app
 | `B` | The player is on the bench |
 | `QUES`, `DOUB`, `OUT`, `IR` | Injury status |
 | `+2` on a photo | Alerts still waiting |
-
-## Installation
-
-Requires a Mac with Apple Silicon and macOS 11 or newer.
-
-**Download:** get `NFL-Fantasy-HUD.dmg` from the
-[releases](https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases) and drag the app into *Applications*.
-If there is no release yet, build the app yourself (see [Development](#development)).
-
-The app isn't notarized by Apple, so macOS may refuse to open it. If you trust it, run this once:
-
-```bash
-xattr -cr "/Applications/NFL Fantasy HUD.app"
-```
 
 ## Getting started
 
