@@ -2,7 +2,8 @@ const { invoke, Channel } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
 
 const RELEASES = 'https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases';
-const LATEST = 'https://api.github.com/repos/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases/latest';
+const API = 'https://api.github.com/repos/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases';
+const LATEST = `${API}/latest`;
 // The ids of the controls are the names of the settings
 const SELECTS = ['platform', 'mode', 'speed', 'soundTheme', 'injurySoundTheme'];
 const CHECKS = ['highlightsEnabled', 'soundEnabled', 'injuriesEnabled', 'injurySoundEnabled'];
@@ -147,17 +148,36 @@ function isNewer(remote, local) {
   return false;
 }
 
-// The release text is a section of CHANGELOG.md: headings and lists
+// The text of every release since the installed version, newest first. If GitHub doesn't list them, only the
+// newest one's
+async function releaseNotes(latest) {
+  const version = (release) => release.tag_name.replace(/^v/i, '');
+  try {
+    const response = await fetch(`${API}?per_page=100`, { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    const skipped = (await response.json())
+      .filter((release) => !release.draft && !release.prerelease)
+      .filter((release) => isNewer(version(release), state.version) && !isNewer(version(release), version(latest)))
+      .sort((a, b) => (isNewer(version(a), version(b)) ? -1 : 1));
+    if (skipped.length > 1) return skipped.map((release) => `## Version ${version(release)}\n${release.body ?? ''}`).join('\n');
+  } catch (error) {
+    console.error(error);
+  }
+  return latest.body;
+}
+
+// The release text is one section of CHANGELOG.md per version: headings and lists. "##" is a version, "###" a section
 function showNotes(markdown) {
   const notes = $('notes');
   notes.replaceChildren();
   for (const line of (markdown ?? '').split(/\r?\n/)) {
-    const [, heading] = line.match(/^#+\s+(.*)/) ?? [];
+    const [, level, heading] = line.match(/^(#+)\s+(.*)/) ?? [];
     const [, entry] = line.match(/^[-*]\s+(.*)/) ?? [];
     if (entry && notes.lastChild?.nodeName !== 'UL') notes.append(document.createElement('ul'));
     const parent = entry ? notes.lastChild : notes;
     const text = (heading ?? entry ?? line).replace(/`|\*\*/g, '').trim();
-    if (text) parent.appendChild(document.createElement(heading ? 'h2' : entry ? 'li' : 'p')).textContent = text;
+    const tag = heading ? (level.length <= 2 ? 'h2' : 'h3') : entry ? 'li' : 'p';
+    if (text) parent.appendChild(document.createElement(tag)).textContent = text;
   }
   notes.hidden = !notes.hasChildNodes();
 }
@@ -188,7 +208,7 @@ async function checkForUpdates(asked) {
       // Releases made by scripts/sign_updates.sh have it. Without it, only the download is possible
       canInstall = Boolean(file) && release.assets.some((asset) => asset.name === 'latest.json');
       showUpdate(`Version ${version} is available.`, canInstall ? 'Install and Restart' : file ? 'Download' : 'Show Release');
-      showNotes(release.body);
+      showNotes(await releaseNotes(release));
     } else if (asked) {
       showUpdate('You have the newest version.');
     }

@@ -6,6 +6,9 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+### Changed
+- If you skip versions, the update shows what's new in every version since yours, not only in the newest.
+
 ### Fixed
 - ESPN leagues show the live points of every team and player, calculated by ESPN with your league's own scoring rules, instead of 0. Two-week playoff rounds count both weeks.
 
