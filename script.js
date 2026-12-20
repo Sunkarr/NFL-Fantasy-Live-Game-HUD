@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
             timer.className = 'hud-timer';
             el.append(timer);
         }
+        el.classList.toggle('alert', Boolean(card.alert));
         el.classList.remove('enter');
         void el.offsetWidth;
         el.classList.add('enter');
