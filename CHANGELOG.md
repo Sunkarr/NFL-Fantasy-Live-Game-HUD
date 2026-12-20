@@ -19,6 +19,7 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 - The leading score is white instead of blue, the other one is dimmed.
 - Player, highlight and injury cards also show the manager, the kind of play or the injured body part.
 - The setup window is split into the tabs Credits, League, Display and Alerts, and opens with Credits.
+- Redesigned football logo.
 - The player list and an optional `.env` are now in `~/Library/Application Support/NFL Fantasy HUD`.
 
 ### Removed
