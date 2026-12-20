@@ -505,6 +505,8 @@ class HUDStateEngine:
         self.current_state = HUDState(
             platform=self.platform,
             league_id=active_id,
+            sleeper_league_id=str(self.sleeper.league_id or ""),
+            espn_league_id=str(self.espn.league_id or ""),
             league_name=f"Mock {teams_count}-Team League",
             season=CURRENT_SEASON,
             week=3,
@@ -1107,6 +1109,8 @@ class HUDStateEngine:
             self.current_state = HUDState(
                 platform=self.platform,
                 league_id=active_id,
+                sleeper_league_id=str(self.sleeper.league_id or ""),
+                espn_league_id=str(self.espn.league_id or ""),
                 league_name=league_info.get("name", "NFL Fantasy League"),
                 season=league_info.get("season", season),
                 week=current_week,

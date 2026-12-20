@@ -2107,6 +2107,10 @@
           if (lId) lId.textContent = state.league_id;
         }
 
+        // Remember each platform's league ID so switching the dropdown keeps the other one
+        if (typeof state.sleeper_league_id === 'string') leagueIds.sleeper = state.sleeper_league_id;
+        if (typeof state.espn_league_id === 'string') leagueIds.espn = state.espn_league_id;
+
         const weekTag = document.getElementById('active-week-badge');
         if (state.week) {
           weekTag.textContent = `WEEK ${state.week}`;
@@ -2125,11 +2129,15 @@
       }
     }
 
+    // Each platform's last used league ID, so switching the dropdown restores the other one
+    const leagueIds = { sleeper: '', espn: '' };
+
     function onPlatformSelectChanged() {
       const plat = document.getElementById('switch-platform-select').value;
       const input = document.getElementById('switch-league-input');
       if (input) {
         input.placeholder = (plat === 'espn') ? 'ESPN League ID eingeben (z. B. 1162468)' : 'Sleeper League ID eingeben';
+        input.value = leagueIds[plat] || '';
       }
     }
 
@@ -2151,6 +2159,7 @@
           const data = await res.json();
           const platLabel = (data.platform || plat).toUpperCase();
           showToast(`Erfolgreich gewechselt zu: ${data.league_name || data.league_id} (${platLabel})`);
+          leagueIds[plat] = leagueId;
           input.value = '';
           setTimeout(() => loadMVPs(), 600);
         } else {

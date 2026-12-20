@@ -6,6 +6,9 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+### Added
+- The app remembers a Sleeper and an ESPN league ID at the same time. Switching the platform in the dropdown keeps the other platform's ID, so you don't have to type it again.
+
 ### Fixed
 - ESPN leagues show the live points of every team and player, calculated by ESPN with your league's own scoring rules, instead of 0. Two-week playoff rounds count both weeks.
 

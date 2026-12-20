@@ -128,6 +128,8 @@ class DisplaySettings(BaseModel):
 class HUDState(BaseModel):
     platform: str = "sleeper"  # "sleeper" or "espn"
     league_id: str
+    sleeper_league_id: str = ""
+    espn_league_id: str = ""
     league_name: str
     season: str
     week: int

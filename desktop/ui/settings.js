@@ -93,6 +93,9 @@ function updateControls() {
 // Called by the app whenever something changes, also in its menus
 window.refresh = async () => {
   state = await invoke('get_state');
+  // Seed the remembered IDs from the saved settings (once), so switching keeps the other platform's ID
+  if (leagueIds.sleeper === undefined) leagueIds.sleeper = state.settings.sleeperLeagueId ?? '';
+  if (leagueIds.espn === undefined) leagueIds.espn = state.settings.espnLeagueId ?? '';
   for (const id of SELECTS) $(id).value = state.settings[id];
   for (const id of CHECKS) $(id).checked = state.settings[id];
   if (document.activeElement !== $('leagueId')) $('leagueId').value = state.settings.leagueId;
@@ -118,6 +121,10 @@ async function apply(event) {
     leagueIds[state.settings.platform] = settings.leagueId;
     settings.leagueId = $('leagueId').value = leagueIds[settings.platform] ?? '';
   }
+  // Remember and persist both platforms' IDs so switching back and forth keeps them
+  leagueIds[settings.platform] = settings.leagueId;
+  settings.sleeperLeagueId = leagueIds.sleeper ?? '';
+  settings.espnLeagueId = leagueIds.espn ?? '';
   state.settings = settings;
   state.week = Number($('week').value) || null;
   updateControls();

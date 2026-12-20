@@ -11,6 +11,9 @@ const FILE: &str = "settings.json";
 pub struct Settings {
     pub platform: String,
     pub league_id: String,
+    /// Kept per platform, so switching the platform doesn't forget the other league's ID
+    pub sleeper_league_id: String,
+    pub espn_league_id: String,
     pub mode: String,
     pub speed: String,
     pub screen: Option<String>,
@@ -27,6 +30,8 @@ impl Default for Settings {
         Self {
             platform: "sleeper".into(),
             league_id: "1390344846723543040".into(),
+            sleeper_league_id: String::new(),
+            espn_league_id: String::new(),
             mode: "auto".into(),
             speed: "normal".into(),
             screen: None,
@@ -42,7 +47,7 @@ impl Default for Settings {
 
 impl Settings {
     pub fn load(data_dir: &Path) -> Self {
-        match fs::read_to_string(data_dir.join(FILE)) {
+        let settings = match fs::read_to_string(data_dir.join(FILE)) {
             Ok(json) => serde_json::from_str(&json).unwrap_or_else(|error| {
                 eprintln!("The settings can't be read, using the defaults: {error}");
                 Self::default()
@@ -51,7 +56,24 @@ impl Settings {
             Err(_) => Self::from_swift_app(),
             #[cfg(not(target_os = "macos"))]
             Err(_) => Self::default(),
+        };
+        settings.with_league_ids()
+    }
+
+    /// The ID the active platform uses.
+    pub fn active_league_id(&self) -> &str {
+        if self.platform == "espn" { &self.espn_league_id } else { &self.sleeper_league_id }
+    }
+
+    /// Keeps `league_id` and the two per-platform IDs consistent, and migrates older settings
+    /// that only had `league_id`. The per-platform ID of the active platform is the source of truth.
+    fn with_league_ids(mut self) -> Self {
+        let active = if self.platform == "espn" { &mut self.espn_league_id } else { &mut self.sleeper_league_id };
+        if active.is_empty() {
+            *active = self.league_id.clone();
         }
+        self.league_id = self.active_league_id().to_string();
+        self
     }
 
     pub fn save(&self, data_dir: &Path) -> io::Result<()> {
@@ -97,7 +119,12 @@ mod tests {
     #[test]
     fn survives_saving_and_unknown_or_missing_fields() {
         let dir = std::env::temp_dir().join(format!("hud-settings-{}", std::process::id()));
-        let settings = Settings { league_id: "42".into(), sound_enabled: false, ..Settings::default() };
+        let settings = Settings {
+            league_id: "42".into(),
+            sleeper_league_id: "42".into(),
+            sound_enabled: false,
+            ..Settings::default()
+        };
         settings.save(&dir).unwrap();
         assert!(Settings::load(&dir) == settings);
 
@@ -106,7 +133,34 @@ mod tests {
         assert!(loaded.platform == "espn" && loaded.highlights_enabled);
 
         fs::write(dir.join(FILE), "broken").unwrap();
-        assert!(Settings::load(&dir) == Settings::default());
+        assert!(Settings::load(&dir) == Settings::default().with_league_ids());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn keeps_a_league_id_per_platform() {
+        let dir = std::env::temp_dir().join(format!("hud-settings-ids-{}", std::process::id()));
+
+        // Older settings only had league_id: it seeds the active platform's ID.
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(FILE), r#"{"platform": "espn", "leagueId": "1162468"}"#).unwrap();
+        let loaded = Settings::load(&dir);
+        assert!(loaded.espn_league_id == "1162468" && loaded.active_league_id() == "1162468");
+
+        // Both IDs are kept, and league_id follows the active platform.
+        let settings = Settings {
+            platform: "espn".into(),
+            sleeper_league_id: "999".into(),
+            espn_league_id: "1162468".into(),
+            ..Settings::default()
+        }
+        .with_league_ids();
+        settings.save(&dir).unwrap();
+        let loaded = Settings::load(&dir);
+        assert!(loaded.sleeper_league_id == "999");
+        assert!(loaded.espn_league_id == "1162468");
+        assert!(loaded.league_id == "1162468");
+
         fs::remove_dir_all(dir).unwrap();
     }
 }
