@@ -34,6 +34,9 @@ starts the new app. If that fails, for example because the Mac app runs from the
 `.github/workflows/release.yml` builds both systems and only then publishes them together. `../scripts/sign_updates.sh`
 signs the updates and writes `latest.json`.
 
+The tag `preview` publishes test builds as a prerelease, which the website links until there is a finished release. Installed
+apps don't offer it. To renew it: `git tag -f preview && git push -f origin preview`.
+
 Updates are signed with a key of their own, which has nothing to do with Apple. The public key is in `tauri.conf.json`,
 the private one in `~/.tauri/nfl-fantasy-hud.key` and in the GitHub Actions secret `TAURI_SIGNING_PRIVATE_KEY`. It must
 never get into the repository. **Keep a backup:** installed apps only accept updates signed with this key, so without it

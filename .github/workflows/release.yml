@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+      - preview  # test builds for the website: move the tag and push it with --force
   workflow_dispatch:
 
 permissions:
@@ -16,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check that the tag matches VERSION and that updates can be signed
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
@@ -85,7 +86,7 @@ jobs:
   # Mac and Windows together, so that a release never lacks one of them
   publish:
     needs: [macos, windows]
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -123,3 +124,31 @@ jobs:
           body_path: ${{ runner.temp }}/release_notes.md
           draft: false
           prerelease: false
+
+  # Never the "latest" release, so installed apps don't offer it as an update
+  preview:
+    needs: [macos, windows]
+    if: github.ref == 'refs/tags/preview'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+
+      - name: Publish the test builds
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          name: Preview
+          body: Test builds of the next version. They update themselves to the first finished release.
+          files: |
+            NFL-Fantasy-HUD.dmg
+            NFL-Fantasy-HUD-Windows-Setup.exe
+          prerelease: true
+          make_latest: false
