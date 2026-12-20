@@ -1,38 +1,33 @@
-# Tauri prototype
+# The app shell
 
-Tests whether one app can replace the Swift shell and also run on Windows. It shows the same overlay (`../static`)
-and starts the same Python backend.
+A [Tauri](https://tauri.app) app for macOS and Windows. It starts the Python backend, shows its overlay above everything
+else and has the settings window (`ui/`).
 
-It can: stay above fullscreen apps, let clicks through, fade under the mouse, switch screens, hide, open the control
-center, and stop the backend with the app. Everything is in the tray or menu bar icon.
+- `main.rs`: start, settings, and what happens on changes
+- `backend.rs`: finds, starts and stops the backend. It ends with the app, also after a crash.
+- `overlay.rs`: the HUD window. On macOS it is turned into an `NSPanel` after Tauri created it: a plain window would only
+  be above other apps in fullscreen if the app had no Dock icon.
+- `menu.rs`: tray menu, and the menu bar on macOS
+- `settings_window.rs`: the window and the commands it can call
 
-It can't yet: settings (use the control center), saved settings, sound preview, updates, installer, signing.
-
-The HUD stays when the control center is closed. A click on the Dock icon opens the control center again, a right-click
-quits the app. On macOS, the HUD window is turned into an `NSPanel` after Tauri created it: a plain window would only
-be above other apps in fullscreen if the app had no Dock icon.
+Settings, player list, `backend.log` and an optional `.env` are in `~/Library/Application Support/NFL Fantasy HUD`, on
+Windows in `%APPDATA%\NFL Fantasy HUD`.
 
 ## Run it
 
-You need [Rust](https://rustup.rs) and the `.venv` that `../run_backend.sh` creates.
+Create `.venv` once with `../run_backend.sh`. Then, with the installed app closed:
 
 ```bash
 cargo run
 ```
 
-A backend that already runs on port 8080, for example the one of the Mac app, is used as it is. To run next to it:
-
-```bash
-PORT=8091 cargo run
-```
-
-`./build_mac_app.sh` builds `NFL Fantasy HUD Prototype.app` in the repository, with everything in it.
-
-`HUD_SCREEN=1` starts on the second screen. Data and `backend.log` are in the app data folder under
-`com.nflfantasy.livehud.prototype`, separate from the Mac app.
+`PORT=8091 cargo run` uses another port, to run next to the installed app. `../build_mac_app.sh` builds the Mac app.
 
 ## Windows
 
-`.github/workflows/tauri-prototype.yml` builds a folder with everything in it when this branch is pushed. Download the
-artifact, unpack it and start `nfl-fantasy-hud.exe`. It isn't signed, so SmartScreen warns.
-To check by hand: the HUD above a fullscreen stream, clicks, fading, sound, and screens with different scaling.
+`.github/workflows/windows.yml` builds a folder with everything in it. Download the artifact, unpack it and start
+`NFL Fantasy HUD.exe`. It isn't signed, so SmartScreen warns. There is no installer yet, and releases only contain the
+Mac app.
+
+To check by hand: the HUD above a fullscreen stream, clicks, fading, sound, screens with different scaling, and whether
+opening the app again shows the settings.

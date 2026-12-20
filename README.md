@@ -1,6 +1,6 @@
 # 🏈 NFL Fantasy Live Game HUD
 
-Your fantasy league as a slim live overlay on top of any NFL stream. A native macOS app for
+Your fantasy league as a slim live overlay on top of any NFL stream. A macOS app for
 [Sleeper](https://sleeper.com) and [ESPN](https://fantasy.espn.com) leagues, made for game days on a TV or projector.
 
 ![The HUD with three matchups and a player card](docs/images/hud.png)
@@ -58,11 +58,12 @@ Every setting has an info button that explains it.
 | Shortcut | Action |
 | :--- | :--- |
 | `Cmd+H` | Show or hide the HUD |
-| `Cmd+S` | Open the settings |
+| `Cmd+S` | Open the settings, like a click on the Dock icon |
 | `Cmd+M` | Highlight sound on or off |
 | `Cmd+Q` | Quit |
 
-The shortcuts work while the app is active. Everything is also in its menu bar item.
+The shortcuts work while the app is active. Everything is also in its menu bar item. Closing the settings leaves the HUD
+running.
 
 ### Private ESPN leagues
 
@@ -73,14 +74,15 @@ Treat them like a password.
 ### Browser and OBS
 
 While the app runs, the overlay is also available at `http://localhost:8080/overlay`, for example as an OBS browser
-source (1920 × 78). A control center with test alerts and demo leagues is at `http://localhost:8080/admin`.
+source (1920 × 78). It can only be reached from the same computer.
 
 ## Development
 
-The app is a Swift shell (`macos-app/`) that shows a web overlay (`static/`) and bundles a Python backend
-(`main.py`, `src/`). The backend polls Sleeper and ESPN and pushes changes to the overlay over a WebSocket.
+The app is a [Tauri](https://tauri.app) shell in Rust (`desktop/`) that shows a web overlay (`static/`) and bundles a
+Python backend (`main.py`, `src/`). The backend polls Sleeper and ESPN and pushes changes to the overlay over a
+WebSocket. [`desktop/README.md`](desktop/README.md) explains the shell and the Windows version, which is still untested.
 
-You need the Xcode command line tools, and Python 3 to run the backend from the repository.
+You need the Xcode command line tools, [Rust](https://rustup.rs), and Python 3 to run the backend from the repository.
 
 ```bash
 # Build the app. Quits a running one and updates /Applications, if it is installed there
@@ -94,10 +96,13 @@ SKIP_INSTALL=1 ./build_mac_app.sh
 
 # Run the tests
 .venv/bin/python -m unittest discover tests
+(cd desktop && cargo test)
 ```
 
 To try changes without building, quit the app and start `./run_backend.sh`. It sets up `.venv`, stops whatever uses
 port 8080 and serves the overlay at `http://localhost:8080/overlay`. If you then open the app, it uses this backend.
+This backend also has a test board with test alerts and demo leagues at `http://localhost:8080/admin`. The app doesn't
+include it.
 
 Manager colors are defined in [`src/config.py`](src/config.py). The app icon is generated from
 [`static/app_icon.svg`](static/app_icon.svg) with `swift icon_generator.swift`.

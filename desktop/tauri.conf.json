@@ -1,11 +1,17 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "NFL Fantasy HUD Prototype",
-  "identifier": "com.nflfantasy.livehud.prototype",
+  "productName": "NFL Fantasy HUD",
+  "identifier": "com.nflfantasy.livehud",
+  "build": {
+    "frontendDist": "ui"
+  },
   "app": {
     "windows": [],
+    "withGlobalTauri": true,
     "macOSPrivateApi": true,
-    "security": { "csp": null }
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost https://api.github.com"
+    }
   },
   "bundle": {
     "icon": ["icons/icon.png", "icons/icon.ico"]

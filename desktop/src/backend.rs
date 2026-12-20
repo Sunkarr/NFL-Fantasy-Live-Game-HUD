@@ -10,6 +10,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub const LOG: &str = "backend.log";
+
 /// The first start downloads the player list
 const START_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -22,17 +24,31 @@ pub fn url(path: &str) -> String {
     format!("http://127.0.0.1:{}{path}", port())
 }
 
-pub fn is_healthy() -> bool {
-    let request = || -> io::Result<String> {
-        let timeout = Duration::from_secs(1);
-        let mut stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port())), timeout)?;
-        stream.set_read_timeout(Some(timeout))?;
-        stream.write_all(b"GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")?;
-        let mut response = String::new();
-        stream.read_to_string(&mut response)?;
+fn request(method: &str, path: &str, body: &str, timeout: Duration) -> io::Result<String> {
+    let mut stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port())), Duration::from_secs(1))?;
+    stream.set_read_timeout(Some(timeout))?;
+    write!(
+        stream,
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\
+         Content-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    )?;
+    let mut response = String::new();
+    stream.read_to_string(&mut response)?;
+    if response.starts_with("HTTP/1.1 200") {
         Ok(response)
-    };
-    request().is_ok_and(|r| r.starts_with("HTTP/1.1 200") && r.contains("\"engine\":\"running\""))
+    } else {
+        Err(io::Error::other(response.lines().next().unwrap_or("no answer").to_owned()))
+    }
+}
+
+pub fn is_healthy() -> bool {
+    request("GET", "/health", "", Duration::from_secs(1)).is_ok_and(|r| r.contains("\"engine\":\"running\""))
+}
+
+/// Some settings make the backend load the league again before it answers
+pub fn post(path: &str, body: &serde_json::Value) -> io::Result<()> {
+    request("POST", path, &body.to_string(), Duration::from_secs(60)).map(drop)
 }
 
 /// Python and the directory with main.py: in the Mac app, next to the executable on Windows, or in the repository
@@ -55,7 +71,7 @@ fn locate() -> io::Result<(PathBuf, PathBuf)> {
 pub fn start(data_dir: &Path) -> io::Result<Child> {
     let (python, dir) = locate()?;
     fs::create_dir_all(data_dir)?;
-    let log = fs::File::create(data_dir.join("backend.log"))?;
+    let log = fs::File::create(data_dir.join(LOG))?;
 
     let mut command = Command::new(python);
     command
@@ -84,14 +100,14 @@ pub fn wait_until_healthy(mut exited: impl FnMut() -> bool) -> Result<(), &'stat
     let start = Instant::now();
     while start.elapsed() < START_TIMEOUT {
         if exited() {
-            return Err("backend exited, see backend.log");
+            return Err("The backend has stopped. View Logs shows why.");
         }
         if is_healthy() {
             return Ok(());
         }
         thread::sleep(Duration::from_millis(200));
     }
-    Err("backend did not answer in time, see backend.log")
+    Err("The backend doesn't answer. View Logs shows why.")
 }
 
 pub fn stop(mut child: Child) {

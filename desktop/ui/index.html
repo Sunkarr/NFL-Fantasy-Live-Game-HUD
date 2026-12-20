@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NFL Fantasy HUD</title>
+  <link rel="stylesheet" href="settings.css" />
+  <script src="settings.js" defer></script>
+</head>
+<body>
+  <nav role="tablist">
+    <button role="tab" id="tab-credits" aria-controls="credits">Credits</button>
+    <button role="tab" id="tab-league" aria-controls="league">League</button>
+    <button role="tab" id="tab-display" aria-controls="display">Display</button>
+    <button role="tab" id="tab-alerts" aria-controls="alerts">Alerts</button>
+  </nav>
+
+  <main>
+    <section id="credits" role="tabpanel" aria-labelledby="tab-credits">
+      <img src="icon.png" alt="" width="96" height="96" />
+      <h1>NFL Fantasy HUD</h1>
+      <p id="version" class="selectable"></p>
+      <p>A live broadcast overlay for your fantasy league.<br />Works with Sleeper and ESPN, on top of any stream.</p>
+      <p id="update" role="status" hidden>
+        <span id="update-text"></span>
+        <button id="update-button" class="primary" hidden></button>
+      </p>
+      <button class="link" data-link="https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD">GitHub Repository</button>
+      <button class="link" data-link="https://buymeacoffee.com/jonasbratschi">Buy Me a Coffee (Support)</button>
+    </section>
+
+    <section id="league" role="tabpanel" aria-labelledby="tab-league" hidden>
+      <h2>Your League</h2>
+      <div class="group">
+        <div class="row" data-info="The service your fantasy league runs on.">
+          <label for="platform">Platform:</label>
+          <select id="platform">
+            <option value="sleeper">Sleeper</option>
+            <option value="espn">ESPN Fantasy</option>
+          </select>
+        </div>
+        <div class="row" data-info="The number in the address of your league page.&#10;&#10;Sleeper: sleeper.com/leagues/&lt;League ID&gt;&#10;ESPN: fantasy.espn.com/football/league?leagueId=&lt;League ID&gt;&#10;&#10;Press Return to apply it.">
+          <label for="leagueId">League ID:</label>
+          <input id="leagueId" inputmode="numeric" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="row" data-info="Live follows the current NFL week automatically. Pick a week to look at its matchups instead. After a restart the HUD is back on Live.">
+          <label for="week">Game Week:</label>
+          <select id="week"><option value="">Live (current NFL week)</option></select>
+        </div>
+      </div>
+    </section>
+
+    <section id="display" role="tabpanel" aria-labelledby="tab-display" hidden>
+      <h2>Screen</h2>
+      <div class="group">
+        <div class="row" data-info="The display whose top edge shows the HUD, for example a TV or projector. The HUD lets clicks through and fades out while the mouse is over it.">
+          <label for="screen">Show HUD on:</label>
+          <select id="screen"></select>
+        </div>
+      </div>
+      <h2>Matchups</h2>
+      <div class="group">
+        <div class="row" data-info="Automatic: up to 3 matchups stand still, more move step by step.&#10;&#10;Continuous Ticker: all matchups roll through without stopping.&#10;&#10;Step by Step: one matchup leaves on the left while the next one enters on the right.">
+          <label for="mode">Layout:</label>
+          <select id="mode">
+            <option value="auto">Automatic</option>
+            <option value="ticker">Continuous Ticker</option>
+            <option value="step">Step by Step</option>
+          </select>
+        </div>
+        <div class="row" data-info="How quickly the HUD moves on to the next matchup.">
+          <label for="speed">Speed:</label>
+          <select id="speed">
+            <option value="normal">Normal (10 s)</option>
+            <option value="fast">Fast (5 s)</option>
+            <option value="slow">Slow (20 s)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section id="alerts" role="tabpanel" aria-labelledby="tab-alerts" hidden>
+      <h2>Big Plays</h2>
+      <div class="group">
+        <div class="row" data-info="Shows a card when a player from your league scores a touchdown or makes another big play.">
+          <label class="check"><input type="checkbox" id="highlightsEnabled" /> Show big plays</label>
+        </div>
+        <div class="row" data-info="Plays the sound below with every big play.">
+          <label class="check"><input type="checkbox" id="soundEnabled" /> Play a sound</label>
+        </div>
+        <div class="row" data-info="The sound for big plays. Click Preview to listen to it.">
+          <label for="soundTheme">Sound:</label>
+          <select id="soundTheme">
+            <option value="fox_horn" data-file="nfl_fox_horn">Stadium Horn</option>
+            <option value="redzone" data-file="nfl_redzone_alert">RedZone Chime</option>
+            <option value="td_siren" data-file="nfl_touchdown_siren">Touchdown Siren</option>
+            <option value="brass_fanfare" data-file="nfl_brass_fanfare">Arena Fanfare</option>
+          </select>
+          <button data-preview="soundTheme">Preview</button>
+        </div>
+      </div>
+      <h2>Injuries</h2>
+      <div class="group">
+        <div class="row" data-info="Shows a card when a player from your league is reported as questionable, doubtful, out or on injured reserve.">
+          <label class="check"><input type="checkbox" id="injuriesEnabled" /> Show injuries</label>
+        </div>
+        <div class="row" data-info="Plays the sound below with every injury card.">
+          <label class="check"><input type="checkbox" id="injurySoundEnabled" /> Play a sound</label>
+        </div>
+        <div class="row" data-info="The sound for injuries. Click Preview to listen to it.">
+          <label for="injurySoundTheme">Sound:</label>
+          <select id="injurySoundTheme">
+            <option value="whistle_blow" data-file="injury_whistle">Referee Whistle</option>
+            <option value="buzzer_flat" data-file="injury_buzzer">Buzzer</option>
+            <option value="flatline" data-file="injury_flatline">Heart Monitor Flatline</option>
+            <option value="record_scratch" data-file="injury_record_scratch">Record Scratch</option>
+          </select>
+          <button data-preview="injurySoundTheme">Preview</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p id="status" role="status"></p>
+    <div>
+      <button id="logs">View Logs</button>
+      <button id="restart" hidden>Restart Backend</button>
+      <span class="spacer"></span>
+      <button id="quit">Quit</button>
+      <button id="close" class="primary">Save &amp; Close</button>
+    </div>
+  </footer>
+  <div id="info" role="tooltip" hidden></div>
+</body>
+</html>

@@ -5,6 +5,61 @@ use tauri::{AppHandle, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder}
 const LABEL: &str = "hud";
 const HEIGHT: f64 = 78.0;
 
+pub struct Screen {
+    /// Saved in the settings, so it should stay the same for the same screen
+    pub name: String,
+    pub monitor: Monitor,
+}
+
+impl Screen {
+    pub fn label(&self) -> String {
+        let size = self.monitor.size();
+        format!("{} ({} × {})", self.name, size.width, size.height)
+    }
+}
+
+pub fn screens(app: &AppHandle) -> Vec<Screen> {
+    let names = screen_names(app);
+    let mut screens: Vec<Screen> = Vec::new();
+    for (index, monitor) in app.available_monitors().unwrap_or_default().into_iter().enumerate() {
+        let position = monitor.position().to_logical::<f64>(monitor.scale_factor());
+        let name = names.iter().find(|(x, y, _)| (x - position.x).abs() < 1.0 && (y - position.y).abs() < 1.0);
+        let name = name.map_or_else(|| format!("Display {}", index + 1), |(_, _, name)| name.clone());
+        // Two screens of the same model
+        let same = screens.iter().filter(|s| s.name == name || s.name.starts_with(&format!("{name} #"))).count();
+        let name = if same > 0 { format!("{name} #{}", same + 1) } else { name };
+        screens.push(Screen { name, monitor });
+    }
+    screens
+}
+
+/// Position and name of the screens: Tauri only knows numbers on macOS
+#[cfg(target_os = "macos")]
+fn screen_names(app: &AppHandle) -> Vec<(f64, f64, String)> {
+    use objc2_app_kit::NSScreen;
+    use objc2_foundation::MainThreadMarker;
+
+    let (sender, receiver) = std::sync::mpsc::channel();
+    // Runs at once when this is the main thread
+    let _ = app.run_on_main_thread(move || {
+        let Some(main_thread) = MainThreadMarker::new() else { return };
+        let screens = NSScreen::screens(main_thread);
+        let main_height = screens.firstObject().map_or(0.0, |screen| screen.frame().size.height);
+        let names = screens.iter().map(|screen| {
+            let frame = screen.frame();
+            (frame.origin.x, main_height - frame.origin.y - frame.size.height, screen.localizedName().to_string())
+        });
+        let _ = sender.send(names.collect());
+    });
+    receiver.recv().unwrap_or_default()
+}
+
+/// Windows calls its screens "\\\\.\\DISPLAY1", the number in the list says as much
+#[cfg(not(target_os = "macos"))]
+fn screen_names(_: &AppHandle) -> Vec<(f64, f64, String)> {
+    Vec::new()
+}
+
 #[cfg(target_os = "macos")]
 objc2::define_class!(
     /// Only a panel can be above other apps in fullscreen while this app has a Dock icon
@@ -70,7 +125,7 @@ fn make_panel(window: &WebviewWindow) -> tauri::Result<()> {
         unsafe { AnyObject::set_class(object, OverlayPanel::class()) };
         ns_window.setStyleMask(ns_window.styleMask() | NSWindowStyleMask::NonactivatingPanel);
         ns_window.setHidesOnDeactivate(false);
-        // Cmd+H hides the control center, but not the HUD
+        // Cmd+H hides the settings, but not the HUD
         ns_window.setCanHide(false);
     })
 }

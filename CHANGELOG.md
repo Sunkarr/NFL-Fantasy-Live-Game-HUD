@@ -12,12 +12,18 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 - All settings except the game week are saved and restored on the next start.
 
 ### Changed
+- The app has a new foundation that also prepares a Windows version. Your settings are kept.
+- The overlay for browsers and OBS can only be reached from the same computer, no longer from the whole network.
+- The menu bar item shows the football instead of "HUD".
 - The HUD is easier to read on projectors: larger scores, names, photos and badges, and a thicker points bar.
 - The leading score is white instead of blue, the other one is dimmed.
 - Player, highlight and injury cards also show the manager, the kind of play or the injured body part.
 - The setup window is split into the tabs Credits, League, Display and Alerts, and opens with Credits.
 - Redesigned football logo.
 - The player list and an optional `.env` are now in `~/Library/Application Support/NFL Fantasy HUD`.
+
+### Removed
+- The control center with test alerts, the debug mode and the extra entries in the Dock menu.
 
 ### Fixed
 - The app works on Macs without Python or a copy of the repository: it now includes its backend.

@@ -1,36 +1,53 @@
-//! Prototype of the HUD as one app for macOS and Windows. See README.md in this folder.
+//! NFL Fantasy HUD: shows the overlay of the Python backend above everything else, and its settings.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod backend;
+mod menu;
 mod overlay;
+mod settings;
+mod settings_window;
 
 use std::{
+    path::PathBuf,
     process::Child,
     sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed},
+        atomic::{AtomicBool, Ordering::Relaxed},
         Mutex,
     },
     thread,
     time::Duration,
 };
 
-use tauri::{
-    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
-    tray::TrayIconBuilder,
-    AppHandle, Manager, Monitor, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry,
-};
+use overlay::Screen;
+use serde_json::json;
+use settings::Settings;
+use tauri::{AppHandle, Manager, RunEvent, WebviewWindow};
 
-const TRAY: &str = "tray";
-const CONTROL_CENTER: &str = "admin";
+#[derive(Clone, Copy, PartialEq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+enum StatusKind {
+    Starting,
+    Running,
+    Error,
+}
 
-#[derive(Default)]
+struct Status {
+    kind: StatusKind,
+    text: String,
+}
+
 struct Hud {
     window: Mutex<Option<WebviewWindow>>,
     /// Only set if this app started the backend
     backend: Mutex<Option<Child>>,
-    status: Mutex<String>,
-    screens: Mutex<Vec<String>>,
-    screen: AtomicUsize,
+    /// Held while the backend is started
+    starting: Mutex<()>,
+    status: Mutex<Status>,
+    settings: Mutex<Settings>,
+    /// None follows the current week
+    week: Mutex<Option<u8>>,
+    /// Platform, league and week the backend knows. Setting them again would reload the league for nothing.
+    pushed: Mutex<Option<(String, String, Option<u8>)>>,
     hidden: AtomicBool,
     hovered: AtomicBool,
 }
@@ -40,38 +57,55 @@ impl Hud {
         self.window.lock().unwrap().clone()
     }
 
+    fn settings(&self) -> Settings {
+        self.settings.lock().unwrap().clone()
+    }
+
     fn backend_exited(&self) -> bool {
         let mut backend = self.backend.lock().unwrap();
         backend.as_mut().is_some_and(|child| !matches!(child.try_wait(), Ok(None)))
     }
 }
 
+/// Settings, player list, log and an optional .env. The same folder as in earlier versions of the Mac app.
+fn data_dir(app: &AppHandle) -> PathBuf {
+    app.path().data_dir().expect("the user has a data folder").join("NFL Fantasy HUD")
+}
+
 fn main() {
-    let app = tauri::Builder::default()
-        .manage(Hud::default())
+    let builder = tauri::Builder::default();
+    // Opening the app again shows the settings. On macOS the system does that (RunEvent::Reopen).
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| settings_window::open(app, None)));
+    let app = builder
+        .invoke_handler(tauri::generate_handler![
+            settings_window::get_state,
+            settings_window::update_settings,
+            settings_window::preview_sound,
+            settings_window::open_link,
+            settings_window::view_logs,
+            settings_window::restart_backend,
+            settings_window::close_settings,
+            settings_window::quit,
+        ])
+        .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .setup(|app| {
             let handle = app.handle().clone();
-            if let Some(screen) = std::env::var("HUD_SCREEN").ok().and_then(|screen| screen.parse().ok()) {
-                app.state::<Hud>().screen.store(screen, Relaxed);
-            }
-            TrayIconBuilder::with_id(TRAY)
-                .icon(app.default_window_icon().expect("the icon is in tauri.conf.json").clone())
-                .tooltip("NFL Fantasy HUD")
-                .on_menu_event(|app, event| on_menu(app, event.id().as_ref()))
-                .build(app)?;
-            set_status(&handle, "Starting…");
+            app.manage(Hud {
+                window: Mutex::default(),
+                backend: Mutex::default(),
+                starting: Mutex::default(),
+                status: Mutex::new(Status { kind: StatusKind::Starting, text: "Starting…".into() }),
+                settings: Mutex::new(Settings::load(&data_dir(&handle))),
+                week: Mutex::default(),
+                pushed: Mutex::default(),
+                hidden: AtomicBool::new(false),
+                hovered: AtomicBool::new(false),
+            });
+            menu::create_tray(&handle)?;
+            settings_window::open(&handle, None);
             thread::spawn(move || {
-                match start(&handle) {
-                    Ok(()) => {
-                        set_status(&handle, "Running");
-                        // The tray icon can be hidden, so there must be another way to control and quit the app
-                        open_control_center(&handle);
-                    }
-                    Err(error) => {
-                        eprintln!("{error}");
-                        set_status(&handle, &format!("Error: {error}"));
-                    }
-                }
+                start(&handle);
                 watch(&handle);
             });
             Ok(())
@@ -80,45 +114,76 @@ fn main() {
         .expect("the app could not start");
 
     app.run(|app, event| match event {
-        // Closing the control center must not end the app
+        // Closing the settings must not end the app
         RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
         // Click on the Dock icon, or opening the app again while it runs
         #[cfg(target_os = "macos")]
-        RunEvent::Reopen { .. } if app.state::<Hud>().window().is_some() => open_control_center(app),
-        RunEvent::Exit => {
-            let child = app.state::<Hud>().backend.lock().unwrap().take();
-            if let Some(child) = child {
-                backend::stop(child);
-            }
-        }
+        RunEvent::Reopen { .. } => settings_window::open(app, None),
+        RunEvent::Exit => stop_backend(app),
         _ => {}
     });
 }
 
-fn start(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let hud = app.state::<Hud>();
-    if !backend::is_healthy() {
-        let child = backend::start(&app.path().app_data_dir()?)?;
-        *hud.backend.lock().unwrap() = Some(child);
-        backend::wait_until_healthy(|| hud.backend_exited())?;
+fn stop_backend(app: &AppHandle) {
+    let child = app.state::<Hud>().backend.lock().unwrap().take();
+    if let Some(child) = child {
+        backend::stop(child);
     }
-    let monitor = selected_monitor(app)?.ok_or("no screen found")?;
-    let window = overlay::create(app, &backend::url("/overlay"), &monitor)?;
-    *hud.window.lock().unwrap() = Some(window);
-    Ok(())
 }
 
-/// Fades the HUD under the mouse and reacts to screens that are connected or removed
+/// Starts the backend if needed, hands it the settings and shows the HUD. Blocks until that is done.
+fn start(app: &AppHandle) {
+    let hud = app.state::<Hud>();
+    let _starting = hud.starting.lock().unwrap();
+    set_status(app, StatusKind::Starting, "Starting…");
+    let result = || -> Result<(), Box<dyn std::error::Error>> {
+        if !backend::is_healthy() {
+            let child = backend::start(&data_dir(app))?;
+            *hud.backend.lock().unwrap() = Some(child);
+            backend::wait_until_healthy(|| hud.backend_exited())?;
+        }
+        *hud.pushed.lock().unwrap() = None;
+        if hud.window().is_none() {
+            let screen = selected_screen(app).ok_or("No screen found")?;
+            let window = overlay::create(app, &backend::url("/overlay"), &screen.monitor)?;
+            *hud.window.lock().unwrap() = Some(window);
+        }
+        Ok(())
+    }();
+    match result {
+        Ok(()) => {
+            set_status(app, StatusKind::Running, "Connected");
+            push_settings(app);
+        }
+        Err(error) => set_status(app, StatusKind::Error, &error.to_string()),
+    }
+}
+
+fn restart_backend(app: &AppHandle) {
+    let app = app.clone();
+    thread::spawn(move || {
+        set_status(&app, StatusKind::Starting, "Restarting…");
+        stop_backend(&app);
+        start(&app);
+    });
+}
+
+/// Fades the HUD under the mouse, reacts to screens that are connected or removed, and to a crash of the backend
 fn watch(app: &AppHandle) {
     let hud = app.state::<Hud>();
+    let mut known_screens = Vec::new();
     for tick in (0..25).cycle() {
         thread::sleep(Duration::from_millis(80));
         if tick == 0 {
-            let screens = screen_names(app);
-            let changed = *hud.screens.lock().unwrap() != screens;
-            if changed {
-                update_menu(app);
+            let screens: Vec<_> = overlay::screens(app).iter().map(|s| (s.label(), *s.monitor.position())).collect();
+            if known_screens != screens {
+                known_screens = screens;
+                refresh(app);
                 move_to_selected_screen(app);
+            }
+            let running = hud.status.lock().unwrap().kind == StatusKind::Running;
+            if running && hud.backend_exited() {
+                set_status(app, StatusKind::Error, "The backend has stopped. View Logs shows why.");
             }
         }
         let Some(window) = hud.window() else { continue };
@@ -135,118 +200,101 @@ fn watch(app: &AppHandle) {
     }
 }
 
-fn selected_monitor(app: &AppHandle) -> tauri::Result<Option<Monitor>> {
-    let mut monitors = app.available_monitors()?;
-    if monitors.is_empty() {
-        return Ok(None);
-    }
-    let selected = app.state::<Hud>().screen.load(Relaxed);
-    Ok(Some(monitors.swap_remove(if selected < monitors.len() { selected } else { 0 })))
-}
-
-fn screen_names(app: &AppHandle) -> Vec<String> {
-    let describe = |(index, monitor): (usize, &Monitor)| {
-        let (size, position) = (monitor.size(), monitor.position());
-        let name = monitor.name().map_or("Screen", |name| name.trim_start_matches(r"\\.\"));
-        // The position is part of the name, so that moving a screen also counts as a change
-        format!("{}: {name} ({} × {} at {}, {})", index + 1, size.width, size.height, position.x, position.y)
-    };
-    app.available_monitors().unwrap_or_default().iter().enumerate().map(describe).collect()
+/// The screen from the settings, or the main one while that isn't connected
+fn selected_screen(app: &AppHandle) -> Option<Screen> {
+    let name = app.state::<Hud>().settings().screen;
+    let mut screens = overlay::screens(app);
+    let index = screens.iter().position(|screen| Some(&screen.name) == name.as_ref()).unwrap_or(0);
+    (index < screens.len()).then(|| screens.swap_remove(index))
 }
 
 fn move_to_selected_screen(app: &AppHandle) {
-    if let (Some(window), Ok(Some(monitor))) = (app.state::<Hud>().window(), selected_monitor(app)) {
-        let _ = overlay::place(&window, &monitor);
+    if let (Some(window), Some(screen)) = (app.state::<Hud>().window(), selected_screen(app)) {
+        let _ = overlay::place(&window, &screen.monitor);
     }
 }
 
-fn set_status(app: &AppHandle, status: &str) {
-    *app.state::<Hud>().status.lock().unwrap() = status.into();
-    update_menu(app);
-}
-
-fn update_menu(app: &AppHandle) {
-    if let Err(error) = build_menu(app).and_then(|menu| match app.tray_by_id(TRAY) {
-        Some(tray) => tray.set_menu(Some(menu)),
-        None => Ok(()),
-    }) {
-        eprintln!("Menu: {error}");
-    }
-}
-
-fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+fn set_hidden(app: &AppHandle, hidden: bool) {
     let hud = app.state::<Hud>();
-    let names = screen_names(app);
-    *hud.screens.lock().unwrap() = names.clone();
-    let status = hud.status.lock().unwrap().clone();
-    let ready = hud.window().is_some();
-
-    let screens = Submenu::new(app, "Screen", true)?;
-    let selected = hud.screen.load(Relaxed);
-    let selected = if selected < names.len() { selected } else { 0 };
-    for (index, name) in names.iter().enumerate() {
-        let id = format!("screen-{index}");
-        screens.append(&CheckMenuItem::with_id(app, id, name, true, index == selected, None::<&str>)?)?;
+    let Some(window) = hud.window() else { return };
+    hud.hidden.store(hidden, Relaxed);
+    if hidden {
+        let _ = window.hide();
+    } else {
+        let _ = window.show();
+        move_to_selected_screen(app);
     }
-    let toggle = if hud.hidden.load(Relaxed) { "Show HUD" } else { "Hide HUD" };
-    Menu::with_items(
-        app,
-        &[
-            &MenuItem::new(app, status, false, None::<&str>)?,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "toggle", toggle, ready, None::<&str>)?,
-            &screens,
-            &MenuItem::with_id(app, CONTROL_CENTER, "Control Center…", ready, None::<&str>)?,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
-        ],
-    )
+    refresh(app);
 }
 
-fn on_menu(app: &AppHandle, id: &str) {
+fn set_status(app: &AppHandle, kind: StatusKind, text: &str) {
+    *app.state::<Hud>().status.lock().unwrap() = Status { kind, text: text.into() };
+    refresh(app);
+}
+
+/// Shows the current state in the menus and the settings window
+fn refresh(app: &AppHandle) {
+    menu::update(app);
+    settings_window::refresh(app);
+}
+
+/// Saves the settings and applies them at once
+fn change_settings(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
     let hud = app.state::<Hud>();
-    match id {
-        "quit" => app.exit(0),
-        "toggle" => {
-            if let Some(window) = hud.window() {
-                let hide = !hud.hidden.fetch_xor(true, Relaxed);
-                if hide {
-                    let _ = window.hide();
-                } else {
-                    let _ = window.show();
-                    move_to_selected_screen(app);
-                }
-                update_menu(app);
-            }
+    let (old, new) = {
+        let mut settings = hud.settings.lock().unwrap();
+        let old = settings.clone();
+        change(&mut settings);
+        (old, settings.clone())
+    };
+    if old != new {
+        if let Err(error) = new.save(&data_dir(app)) {
+            eprintln!("The settings can't be saved: {error}");
         }
-        CONTROL_CENTER => open_control_center(app),
-        _ => {
-            if let Some(index) = id.strip_prefix("screen-").and_then(|index| index.parse().ok()) {
-                hud.screen.store(index, Relaxed);
-                move_to_selected_screen(app);
-                update_menu(app);
-            }
+        if old.screen != new.screen {
+            move_to_selected_screen(app);
         }
     }
-}
-
-fn open_control_center(app: &AppHandle) {
     let app = app.clone();
-    // Not in the event handler: creating a window there can deadlock on Windows
     thread::spawn(move || {
-        let result = match app.get_webview_window(CONTROL_CENTER) {
-            Some(window) => window.set_focus(),
-            None => {
-                let url = backend::url("/admin").parse().expect("the URL is valid");
-                WebviewWindowBuilder::new(&app, CONTROL_CENTER, WebviewUrl::External(url))
-                    .title("NFL Fantasy HUD Control Center")
-                    .inner_size(1100.0, 800.0)
-                    .build()
-                    .and_then(|window| window.set_focus())
-            }
-        };
-        if let Err(error) = result {
-            eprintln!("Control center: {error}");
-        }
+        push_settings(&app);
+        refresh(&app);
     });
+}
+
+/// Hands the current settings to the backend. It forgets them when it stops.
+fn push_settings(app: &AppHandle) {
+    let hud = app.state::<Hud>();
+    if hud.status.lock().unwrap().kind != StatusKind::Running {
+        return; // start() does it
+    }
+    // One at a time, and the settings are read afterwards, so the last change always wins
+    let mut pushed = hud.pushed.lock().unwrap();
+    let settings = hud.settings();
+    let week = *hud.week.lock().unwrap();
+    let result = || -> std::io::Result<()> {
+        let display = json!({
+            "mode": settings.mode,
+            "speed": settings.speed,
+            "theme": "clean_minimal",
+            "highlights_enabled": settings.highlights_enabled,
+            "sound_enabled": settings.sound_enabled,
+            "sound_theme": settings.sound_theme,
+            "injuries_enabled": settings.injuries_enabled,
+            "injury_sound_enabled": settings.injury_sound_enabled,
+            "injury_sound_theme": settings.injury_sound_theme,
+        });
+        backend::post("/api/settings", &display)?;
+        let target = (settings.platform.clone(), settings.league_id.clone(), week);
+        if pushed.as_ref() != Some(&target) {
+            *pushed = None;
+            backend::post("/api/league", &json!({ "platform": target.0, "league_id": target.1 }))?;
+            backend::post("/api/week", &json!({ "week": week }))?;
+            *pushed = Some(target);
+        }
+        Ok(())
+    }();
+    if let Err(error) = result {
+        eprintln!("The backend didn't take the settings: {error}");
+    }
 }

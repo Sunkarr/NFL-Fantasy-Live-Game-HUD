@@ -1,4 +1,4 @@
-name: Tauri prototype (Windows)
+name: Windows build
 
 on:
   push:
@@ -19,21 +19,27 @@ jobs:
       # https://github.com/astral-sh/python-build-standalone/releases (checksum: SHA256SUMS of the release)
       PYTHON_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20260924/cpython-3.12.14%2B20260924-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
       PYTHON_SHA256: c5bf8edfe858c1df9891be498b5bbc8761d383df5b9790658b088fea4870433a
-      APP: NFL-Fantasy-HUD-Prototype
+      APP: NFL-Fantasy-HUD
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the build number is the number of commits
 
       - name: Build the app
         working-directory: desktop
-        run: cargo build --release --locked --features tauri/custom-protocol
+        run: |
+          export HUD_BUILD_NUMBER="$(git rev-list --count HEAD)" HUD_DEV_COMMIT="$(git rev-parse --short HEAD)"
+          cargo test --locked
+          cargo build --release --locked --features tauri/custom-protocol
 
       - name: Add the backend and its Python runtime
         run: |
           mkdir -p "$APP/backend/data"
-          cp desktop/target/release/nfl-fantasy-hud.exe "$APP/"
+          cp desktop/target/release/nfl-fantasy-hud.exe "$APP/NFL Fantasy HUD.exe"
           cp -R main.py VERSION src static "$APP/backend/"
           cp data/players_cache.json "$APP/backend/data/"
+          rm "$APP/backend/static/admin.html"  # Only for development
           curl -fsSL --retry 3 -o python.tar.gz "$PYTHON_URL"
           echo "$PYTHON_SHA256 *python.tar.gz" | sha256sum -c -
           tar -xzf python.tar.gz -C "$APP"
@@ -42,8 +48,8 @@ jobs:
       - name: Check that the app shows the overlay and takes its backend along when it is killed
         shell: pwsh
         run: |
-          $log = "$env:APPDATA\com.nflfantasy.livehud.prototype\backend.log"
-          $app = Start-Process "$env:APP\nfl-fantasy-hud.exe" -PassThru
+          $log = "$env:APPDATA\NFL Fantasy HUD\backend.log"
+          $app = Start-Process "$env:APP\NFL Fantasy HUD.exe" -PassThru
           $connected = $false
           foreach ($i in 1..90) {
             # Only the page inside the window opens this connection
@@ -74,5 +80,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NFL-Fantasy-HUD-Prototype-Windows
+          name: NFL-Fantasy-HUD-Windows
           path: ${{ env.APP }}

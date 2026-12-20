@@ -1,0 +1,189 @@
+const { invoke } = window.__TAURI__.core;
+const $ = (id) => document.getElementById(id);
+
+const RELEASES = 'https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases';
+const LATEST = 'https://api.github.com/repos/Sunkarr/NFL-Fantasy-Live-Game-HUD/releases/latest';
+// The ids of the controls are the names of the settings
+const SELECTS = ['platform', 'mode', 'speed', 'soundTheme', 'injurySoundTheme'];
+const CHECKS = ['highlightsEnabled', 'soundEnabled', 'injuriesEnabled', 'injurySoundEnabled'];
+
+let state;
+const leagueIds = {}; // By platform, to switch back and forth
+let updateTarget = RELEASES;
+
+// Tabs -----------------------------------------------------------------------
+
+function selectTab(name) {
+  for (const tab of document.querySelectorAll('[role=tab]')) {
+    const selected = tab.id === `tab-${name}`;
+    tab.setAttribute('aria-selected', selected);
+    tab.tabIndex = selected ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+  hideInfo();
+}
+
+// Called by the app when the window is already open
+window.show = (section) => {
+  if (section) selectTab('credits');
+  if (section === 'updates') checkForUpdates(true);
+};
+
+for (const tab of document.querySelectorAll('[role=tab]')) {
+  tab.addEventListener('click', () => selectTab(tab.getAttribute('aria-controls')));
+}
+document.querySelector('nav').addEventListener('keydown', (event) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  if (!step) return;
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
+  next.focus();
+  next.click();
+});
+
+// Info buttons ---------------------------------------------------------------
+
+function showInfo(button) {
+  const info = $('info');
+  info.textContent = button.parentElement.dataset.info;
+  info.hidden = false;
+  const anchor = button.getBoundingClientRect();
+  info.style.left = `${anchor.right - info.offsetWidth}px`;
+  const below = anchor.bottom + 6;
+  const fits = below + info.offsetHeight <= window.innerHeight - 8;
+  info.style.top = `${fits ? below : anchor.top - info.offsetHeight - 6}px`;
+}
+
+function hideInfo() {
+  $('info').hidden = true;
+}
+
+for (const row of document.querySelectorAll('[data-info]')) {
+  const button = document.createElement('button');
+  button.className = 'info';
+  button.textContent = 'i';
+  button.setAttribute('aria-label', `Info: ${row.dataset.info}`);
+  for (const event of ['mouseenter', 'focus', 'click']) button.addEventListener(event, () => showInfo(button));
+  for (const event of ['mouseleave', 'blur']) button.addEventListener(event, hideInfo);
+  row.append(button);
+}
+
+// State ----------------------------------------------------------------------
+
+for (let week = 1; week <= 18; week++) $('week').add(new Option(`Week ${week}`, week));
+
+function updateControls() {
+  const espn = $('platform').value === 'espn';
+  $('leagueId').placeholder = espn ? 'e.g. 1162468' : 'e.g. 1390344846723543040';
+  // Sound settings have no effect while their alert or sound is turned off
+  $('soundEnabled').disabled = !$('highlightsEnabled').checked;
+  $('soundTheme').disabled = !$('highlightsEnabled').checked || !$('soundEnabled').checked;
+  $('injurySoundEnabled').disabled = !$('injuriesEnabled').checked;
+  $('injurySoundTheme').disabled = !$('injuriesEnabled').checked || !$('injurySoundEnabled').checked;
+}
+
+// Called by the app whenever something changes, also in its menus
+window.refresh = async () => {
+  state = await invoke('get_state');
+  for (const id of SELECTS) $(id).value = state.settings[id];
+  for (const id of CHECKS) $(id).checked = state.settings[id];
+  if (document.activeElement !== $('leagueId')) $('leagueId').value = state.settings.leagueId;
+  $('week').value = state.week ?? '';
+  $('screen').replaceChildren(...state.screens.map((screen) => new Option(screen.label, screen.name)));
+  $('screen').value = state.screen;
+  $('version').textContent = state.versionText;
+  $('status').textContent = state.status === 'running' && state.hidden ? 'Connected, the HUD is hidden' : state.statusText;
+  $('status').className = state.status;
+  $('restart').hidden = state.status !== 'error';
+  updateControls();
+};
+
+async function apply(event) {
+  if (!state) return;
+  const settings = { ...state.settings, leagueId: $('leagueId').value.trim() };
+  for (const id of SELECTS) settings[id] = $(id).value;
+  for (const id of CHECKS) settings[id] = $(id).checked;
+  // Only if picked: otherwise a screen that isn't connected right now would be forgotten
+  if (event?.target === $('screen')) settings.screen = $('screen').value;
+  if (event?.target === $('platform')) {
+    // The ID of one platform is never valid on the other, so wait for the right one
+    leagueIds[state.settings.platform] = settings.leagueId;
+    settings.leagueId = $('leagueId').value = leagueIds[settings.platform] ?? '';
+  }
+  state.settings = settings;
+  state.week = Number($('week').value) || null;
+  updateControls();
+  if (!settings.leagueId) return $('leagueId').focus();
+  await invoke('update_settings', { settings, week: state.week });
+}
+
+for (const control of document.querySelectorAll('main select, main input')) control.addEventListener('change', apply);
+$('leagueId').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') event.target.blur(); // Triggers "change"
+});
+
+for (const button of document.querySelectorAll('[data-preview]')) {
+  button.addEventListener('click', () => {
+    const name = $(button.dataset.preview).selectedOptions[0].dataset.file;
+    invoke('preview_sound', { name }).catch(console.error);
+  });
+}
+
+// Updates --------------------------------------------------------------------
+
+function isNewer(remote, local) {
+  const [a, b] = [remote, local].map((version) => version.split('.').map(Number));
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return false;
+}
+
+function showUpdate(text, button) {
+  $('update-text').textContent = text;
+  $('update-button').textContent = button ?? '';
+  $('update-button').hidden = !button;
+  $('update').hidden = false;
+}
+
+async function checkForUpdates(asked) {
+  if (asked) showUpdate('Checking for updates…');
+  try {
+    const response = await fetch(LATEST, { signal: AbortSignal.timeout(8000) });
+    if (response.status === 404) {
+      if (asked) showUpdate('There are no releases yet.');
+      return;
+    }
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    const release = await response.json();
+    const version = release.tag_name.replace(/^v/i, '');
+    if (isNewer(version, state.version)) {
+      const ending = state.platform === 'macos' ? /\.dmg$/i : /windows.*\.(exe|msi|zip)$/i;
+      const file = release.assets.find((asset) => ending.test(asset.name));
+      updateTarget = file?.browser_download_url ?? release.html_url;
+      showUpdate(`Version ${version} is available.`, file ? 'Download' : 'Show Release');
+    } else if (asked) {
+      showUpdate('You have the newest version.');
+    }
+  } catch (error) {
+    console.error(error);
+    if (asked) showUpdate("GitHub can't be reached. Try again later.");
+  }
+}
+
+// Start ----------------------------------------------------------------------
+
+for (const link of document.querySelectorAll('[data-link]')) {
+  link.addEventListener('click', () => invoke('open_link', { url: link.dataset.link }));
+}
+$('update-button').addEventListener('click', () => invoke('open_link', { url: updateTarget }));
+$('logs').addEventListener('click', () => invoke('view_logs'));
+$('restart').addEventListener('click', () => invoke('restart_backend'));
+$('quit').addEventListener('click', () => invoke('quit'));
+$('close').addEventListener('click', async () => {
+  await apply();
+  await invoke('close_settings');
+});
+
+selectTab('credits');
+window.refresh().then(() => checkForUpdates(location.hash === '#updates'));

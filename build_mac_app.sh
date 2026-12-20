@@ -1,7 +1,7 @@
 #!/bin/bash
 # ==============================================================================
-# NFL Fantasy Live Game HUD — Swift Native Mac App Compiler
-# Builds "NFL Fantasy HUD.app" with native WebKit and Apple Silicon Optimization
+# NFL Fantasy Live Game HUD — Mac App Build
+# Builds "NFL Fantasy HUD.app" for Apple Silicon from the Tauri app in desktop/
 # ==============================================================================
 
 set -e
@@ -31,7 +31,7 @@ if [ -n "$DIRTY" ] || ! git tag --points-at HEAD 2>/dev/null | grep -qx "v${APP_
     DEV_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)${DIRTY:+-dirty}"
 fi
 
-echo "🔨 Building Native macOS Swift App: ${APP_NAME} (v${APP_VERSION}, build ${BUILD_NUMBER}${DEV_COMMIT:+, dev ${DEV_COMMIT}})..."
+echo "🔨 Building macOS App: ${APP_NAME} (v${APP_VERSION}, build ${BUILD_NUMBER}${DEV_COMMIT:+, dev ${DEV_COMMIT}})..."
 
 # Clean old build
 rm -rf "${BUNDLE_DIR}"
@@ -42,13 +42,6 @@ if [ -f "AppIcon.icns" ]; then
     cp "AppIcon.icns" "${RESOURCES_DIR}/AppIcon.icns"
 fi
 
-# Copy Sound FX files into app bundle resources for offline preview
-if [ -d "static/sounds" ]; then
-    echo "📦 Bundling Sound FX into ${RESOURCES_DIR}/sounds..."
-    mkdir -p "${RESOURCES_DIR}/sounds"
-    cp -R static/sounds/* "${RESOURCES_DIR}/sounds/"
-fi
-
 # Bundle the backend with its own Python. Data that changes goes to
 # ~/Library/Application Support/NFL Fantasy HUD, data/ only holds the initial player list.
 echo "🐍 Bundling backend and Python runtime..."
@@ -56,18 +49,17 @@ BACKEND_DIR="${RESOURCES_DIR}/backend"
 mkdir -p "${BACKEND_DIR}/data"
 cp -R main.py VERSION src static "${BACKEND_DIR}/"
 cp data/players_cache.json "${BACKEND_DIR}/data/"
+rm "${BACKEND_DIR}/static/admin.html"  # Only for development
 find "${BACKEND_DIR}" \( -name __pycache__ -o -name .DS_Store \) -prune -exec rm -rf {} +
 scripts/build_python_runtime.sh "${RESOURCES_DIR}/python"
 "${RESOURCES_DIR}/python/bin/python3" -E -s -m compileall -q --invalidation-mode unchecked-hash \
     -s "${RESOURCES_DIR}" "${BACKEND_DIR}"
 
-# Compile Swift code
-swiftc macos-app/*.swift \
-    -O \
-    -target arm64-apple-macos11.0 \
-    -framework Cocoa \
-    -framework WebKit \
-    -o "${MACOS_DIR}/${APP_NAME}"
+# Compile the app. custom-protocol: without it Tauri builds for development and replaces the Dock icon
+PATH="$HOME/.cargo/bin:$PATH" MACOSX_DEPLOYMENT_TARGET=11.0 \
+    HUD_BUILD_NUMBER="${BUILD_NUMBER}" HUD_DEV_COMMIT="${DEV_COMMIT}" \
+    cargo build --release --locked --manifest-path desktop/Cargo.toml --features tauri/custom-protocol
+cp desktop/target/release/nfl-fantasy-hud "${MACOS_DIR}/${APP_NAME}"
 
 # Create Info.plist (Regular macOS app with Dock icon and Dock menu)
 cat << PLIST > "${CONTENTS_DIR}/Info.plist"
@@ -87,8 +79,6 @@ cat << PLIST > "${CONTENTS_DIR}/Info.plist"
     <string>${APP_VERSION}</string>
     <key>CFBundleVersion</key>
     <string>${BUILD_NUMBER}</string>
-    <key>HUDDevCommit</key>
-    <string>${DEV_COMMIT}</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>LSMinimumSystemVersion</key>
@@ -97,7 +87,7 @@ cat << PLIST > "${CONTENTS_DIR}/Info.plist"
     <true/>
     <key>NSAppTransportSecurity</key>
     <dict>
-        <key>NSAllowsArbitraryLoads</key>
+        <key>NSAllowsLocalNetworking</key>
         <true/>
     </dict>
 </dict>
