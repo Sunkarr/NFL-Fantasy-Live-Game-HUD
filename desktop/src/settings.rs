@@ -68,9 +68,9 @@ impl Settings {
     /// Keeps `league_id` and the two per-platform IDs consistent, and migrates older settings
     /// that only had `league_id`. The per-platform ID of the active platform is the source of truth.
     fn with_league_ids(mut self) -> Self {
-        let active = if self.platform == "espn" { &mut self.espn_league_id } else { &mut self.sleeper_league_id };
-        if active.is_empty() {
-            *active = self.league_id.clone();
+        if self.active_league_id().is_empty() {
+            let id = self.league_id.clone();
+            if self.platform == "espn" { self.espn_league_id = id; } else { self.sleeper_league_id = id; }
         }
         self.league_id = self.active_league_id().to_string();
         self
@@ -99,6 +99,9 @@ impl Settings {
         Self {
             platform: text("platform").unwrap_or(default.platform),
             league_id: text("leagueID").unwrap_or(default.league_id),
+            // The Swift app kept only one league ID; with_league_ids() seeds the active platform from it
+            sleeper_league_id: default.sleeper_league_id,
+            espn_league_id: default.espn_league_id,
             mode: text("mode").unwrap_or(default.mode),
             speed: text("speed").unwrap_or(default.speed),
             screen: text("screenName"),
