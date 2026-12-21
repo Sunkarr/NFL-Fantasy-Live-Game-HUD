@@ -56,6 +56,17 @@ async fn install(app: &AppHandle, progress: Channel<u64>) -> Result<(), Box<dyn 
             let _ = progress.send(percent);
         }
     };
+    #[cfg(target_os = "macos")]
+    {
+        let bytes = update.download(on_chunk, || {}).await?; // Checks the signature
+        let in_place = crate::bundle::current().and_then(|bundle| crate::bundle::replace_contents(&bundle, &bytes));
+        if let Err(error) = in_place {
+            // E.g. when only an administrator may change the app: the plugin asks for the password
+            eprintln!("Update: replacing the app as a whole, because its contents can't be replaced ({error})");
+            update.install(&bytes)?;
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
     update.download_and_install(on_chunk, || {}).await?;
     Ok(())
 }

@@ -6,6 +6,9 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+### Fixed
+- On the Mac, an update no longer leaves a second app icon in the Dock when the app is kept in the Dock.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
