@@ -6,6 +6,8 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 - The app remembers a Sleeper and an ESPN league ID at the same time. Switching the platform in the dropdown keeps the other platform's ID, so you don't have to type it again.
 
