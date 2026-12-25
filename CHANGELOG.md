@@ -6,6 +6,8 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
 ### Added
 - On a MacBook with a notch, the HUD sits below the notch, with black bars beside it that disappear while the mouse is over the HUD. The notch is detected automatically, so nothing changes on a projector or TV. You can turn it off under Display in the settings.
 
