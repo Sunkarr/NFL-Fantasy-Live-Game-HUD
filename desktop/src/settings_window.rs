@@ -86,6 +86,8 @@ pub struct State {
     screens: Vec<ScreenState>,
     /// Can differ from the one in the settings, if that isn't connected
     screen: Option<String>,
+    /// Whether that screen has a notch
+    has_notch: bool,
     hidden: bool,
     status: StatusKind,
     status_text: String,
@@ -107,7 +109,9 @@ fn full_version() -> String {
 pub fn get_state(app: AppHandle) -> State {
     let hud = app.state::<Hud>();
     let screens = overlay::screens(&app);
-    let screen = selected_screen(&app).map(|screen| screen.name);
+    let selected = selected_screen(&app);
+    let has_notch = selected.as_ref().is_some_and(|screen| screen.notch > 0.0);
+    let screen = selected.map(|screen| screen.name);
     let week = *hud.week.lock().unwrap();
     let status = hud.status.lock().unwrap();
     State {
@@ -115,6 +119,7 @@ pub fn get_state(app: AppHandle) -> State {
         week,
         screens: screens.iter().map(|s| ScreenState { name: s.name.clone(), label: s.label() }).collect(),
         screen,
+        has_notch,
         hidden: hud.hidden.load(Relaxed),
         status: status.kind,
         status_text: status.text.clone(),

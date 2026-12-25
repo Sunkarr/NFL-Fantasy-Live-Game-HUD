@@ -6,7 +6,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap');
 
 :root {
-  --hud-height: 66px; /* The app window is 78px high */
+  --hud-height: 66px; /* The app window is 78px high, plus the notch */
+  --notch-height: 0px; /* Set by the Mac app, see overlay.rs */
   --card-height: 54px;
   --hud-gap: clamp(6px, 0.7vw, 14px);
   --bg-hud: #0b0e14;
@@ -50,12 +51,25 @@ html, body {
   -webkit-user-select: none;
 }
 
+/* Black bars beside the notch. Not in the body, because they fade out completely and the HUD doesn't */
+html::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--notch-height);
+  background: #000;
+  opacity: var(--notch-bars-opacity, 1);
+  transition: opacity 0.22s ease-in-out;
+}
+
 /* ==========================================================================
    Top Bar Container (Full Screen Width, Adaptive Height, Modern Blur)
    ========================================================================== */
 #hud-top-bar {
   position: fixed;
-  top: 0;
+  top: var(--notch-height);
   left: 0;
   right: 0;
   width: 100vw;
@@ -729,7 +743,7 @@ html, body {
 /* HUD Toast Notification Overlay */
 .hud-toast {
   position: fixed;
-  top: 14px;
+  top: calc(var(--notch-height) + 14px);
   left: 20px;
   background: rgba(15, 23, 42, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.25);

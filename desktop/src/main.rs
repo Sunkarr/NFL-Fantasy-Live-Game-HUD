@@ -151,7 +151,7 @@ fn start(app: &AppHandle) {
         *hud.pushed.lock().unwrap() = None;
         if hud.window().is_none() {
             let screen = selected_screen(app).ok_or("No screen found")?;
-            let window = overlay::create(app, &backend::url("/overlay"), &screen.monitor)?;
+            let window = overlay::create(app, &backend::url("/overlay"), &screen.monitor, notch_offset(app, &screen))?;
             *hud.window.lock().unwrap() = Some(window);
         }
         Ok(())
@@ -181,7 +181,7 @@ fn watch(app: &AppHandle) {
     for tick in (0..25).cycle() {
         thread::sleep(Duration::from_millis(80));
         if tick == 0 {
-            let screens: Vec<_> = overlay::screens(app).iter().map(|s| (s.label(), *s.monitor.position())).collect();
+            let screens: Vec<_> = overlay::screens(app).iter().map(|s| (s.label(), *s.monitor.position(), s.notch)).collect();
             if known_screens != screens {
                 known_screens = screens;
                 refresh(app);
@@ -214,9 +214,14 @@ fn selected_screen(app: &AppHandle) -> Option<Screen> {
     (index < screens.len()).then(|| screens.swap_remove(index))
 }
 
+/// How far the HUD moves down to be below the notch
+fn notch_offset(app: &AppHandle, screen: &Screen) -> f64 {
+    if app.state::<Hud>().settings().below_notch { screen.notch } else { 0.0 }
+}
+
 fn move_to_selected_screen(app: &AppHandle) {
     if let (Some(window), Some(screen)) = (app.state::<Hud>().window(), selected_screen(app)) {
-        let _ = overlay::place(&window, &screen.monitor);
+        let _ = overlay::place(&window, &screen.monitor, notch_offset(app, &screen));
     }
 }
 
@@ -257,7 +262,7 @@ fn change_settings(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
         if let Err(error) = new.save(&data_dir(app)) {
             eprintln!("The settings can't be saved: {error}");
         }
-        if old.screen != new.screen {
+        if old.screen != new.screen || old.below_notch != new.below_notch {
             move_to_selected_screen(app);
         }
     }

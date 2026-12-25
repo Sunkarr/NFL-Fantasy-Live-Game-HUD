@@ -9,6 +9,8 @@ pub struct Screen {
     /// Saved in the settings, so it should stay the same for the same screen
     pub name: String,
     pub monitor: Monitor,
+    /// Height of the camera notch in points, 0 without one
+    pub notch: f64,
 }
 
 impl Screen {
@@ -19,23 +21,33 @@ impl Screen {
 }
 
 pub fn screens(app: &AppHandle) -> Vec<Screen> {
-    let names = screen_names(app);
+    let details = screen_details(app);
     let mut screens: Vec<Screen> = Vec::new();
     for (index, monitor) in app.available_monitors().unwrap_or_default().into_iter().enumerate() {
         let position = monitor.position().to_logical::<f64>(monitor.scale_factor());
-        let name = names.iter().find(|(x, y, _)| (x - position.x).abs() < 1.0 && (y - position.y).abs() < 1.0);
-        let name = name.map_or_else(|| format!("Display {}", index + 1), |(_, _, name)| name.clone());
+        let details = details.iter().find(|s| (s.x - position.x).abs() < 1.0 && (s.y - position.y).abs() < 1.0);
+        let name = details.map_or_else(|| format!("Display {}", index + 1), |details| details.name.clone());
+        let notch = details.map_or(0.0, |details| details.notch);
         // Two screens of the same model
         let same = screens.iter().filter(|s| s.name == name || s.name.starts_with(&format!("{name} #"))).count();
         let name = if same > 0 { format!("{name} #{}", same + 1) } else { name };
-        screens.push(Screen { name, monitor });
+        screens.push(Screen { name, monitor, notch });
     }
     screens
 }
 
-/// Position and name of the screens: Tauri only knows numbers on macOS
+/// What Tauri doesn't know about a screen, and its position to find it
+struct ScreenDetails {
+    x: f64,
+    y: f64,
+    name: String,
+    notch: f64,
+}
+
+/// Tauri only knows numbers instead of names on macOS
 #[cfg(target_os = "macos")]
-fn screen_names(app: &AppHandle) -> Vec<(f64, f64, String)> {
+fn screen_details(app: &AppHandle) -> Vec<ScreenDetails> {
+    use objc2::{runtime::NSObjectProtocol, sel};
     use objc2_app_kit::NSScreen;
     use objc2_foundation::MainThreadMarker;
 
@@ -45,18 +57,25 @@ fn screen_names(app: &AppHandle) -> Vec<(f64, f64, String)> {
         let Some(main_thread) = MainThreadMarker::new() else { return };
         let screens = NSScreen::screens(main_thread);
         let main_height = screens.firstObject().map_or(0.0, |screen| screen.frame().size.height);
-        let names = screens.iter().map(|screen| {
+        let details = screens.iter().map(|screen| {
             let frame = screen.frame();
-            (frame.origin.x, main_height - frame.origin.y - frame.size.height, screen.localizedName().to_string())
+            // Only exists since macOS 12, which is older than every Mac with a notch
+            let has_insets = screen.respondsToSelector(sel!(safeAreaInsets));
+            ScreenDetails {
+                x: frame.origin.x,
+                y: main_height - frame.origin.y - frame.size.height,
+                name: screen.localizedName().to_string(),
+                notch: if has_insets { screen.safeAreaInsets().top } else { 0.0 },
+            }
         });
-        let _ = sender.send(names.collect());
+        let _ = sender.send(details.collect());
     });
     receiver.recv().unwrap_or_default()
 }
 
 /// Windows calls its screens "\\\\.\\DISPLAY1", the number in the list says as much
 #[cfg(not(target_os = "macos"))]
-fn screen_names(_: &AppHandle) -> Vec<(f64, f64, String)> {
+fn screen_details(_: &AppHandle) -> Vec<ScreenDetails> {
     Vec::new()
 }
 
@@ -83,9 +102,15 @@ objc2::define_class!(
 );
 
 /// Call it from a background thread: creating a window inside an event handler can deadlock on Windows
-pub fn create(app: &AppHandle, url: &str, monitor: &Monitor) -> tauri::Result<WebviewWindow> {
+pub fn create(app: &AppHandle, url: &str, monitor: &Monitor, notch: f64) -> tauri::Result<WebviewWindow> {
     let url = WebviewUrl::External(url.parse().expect("the overlay URL is valid"));
-    let window = WebviewWindowBuilder::new(app, LABEL, url)
+    let builder = WebviewWindowBuilder::new(app, LABEL, url);
+    // The page fills whatever place() adds to the height with the black bars, also after a reload
+    #[cfg(target_os = "macos")]
+    let builder = builder.initialization_script(format!(
+        "document.documentElement.style.setProperty('--notch-height', 'max(0px, 100vh - {HEIGHT}px)');"
+    ));
+    let window = builder
         .title("NFL Fantasy HUD")
         .decorations(false)
         .transparent(true)
@@ -102,7 +127,7 @@ pub fn create(app: &AppHandle, url: &str, monitor: &Monitor) -> tauri::Result<We
     #[cfg(target_os = "macos")]
     make_panel(&window)?;
     window.show()?;
-    place(&window, monitor)?;
+    place(&window, monitor, notch)?;
     Ok(window)
 }
 
@@ -131,15 +156,17 @@ fn make_panel(window: &WebviewWindow) -> tauri::Result<()> {
     })
 }
 
-/// Puts the HUD at the top of the screen and above fullscreen apps
+/// Puts the HUD at the top of the screen and above fullscreen apps. `notch` is the height of the black bars
+/// above it, beside the notch, or 0.
 #[cfg(target_os = "macos")]
-pub fn place(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
+pub fn place(window: &WebviewWindow, monitor: &Monitor, notch: f64) -> tauri::Result<()> {
     use objc2_app_kit::{NSScreen, NSScreenSaverWindowLevel, NSWindowCollectionBehavior as Behavior};
     use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
 
     let scale = monitor.scale_factor();
     let position = monitor.position().to_logical::<f64>(scale);
     let width = monitor.size().to_logical::<f64>(scale).width;
+    let height = HEIGHT + notch;
     let target = window.clone();
     window.run_on_main_thread(move || {
         let (Some(ns_window), Some(main_thread)) = (ns_window(&target), MainThreadMarker::new()) else { return };
@@ -149,8 +176,8 @@ pub fn place(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
         );
         // Tauri counts down from the top of the main screen, which is the first one, AppKit up from its bottom
         let Some(main_screen) = NSScreen::screens(main_thread).firstObject() else { return };
-        let y = main_screen.frame().size.height - position.y - HEIGHT;
-        let frame = NSRect::new(NSPoint::new(position.x, y), NSSize::new(width, HEIGHT));
+        let y = main_screen.frame().size.height - position.y - height;
+        let frame = NSRect::new(NSPoint::new(position.x, y), NSSize::new(width, height));
         // Ordering a hidden window to the front would show it
         if ns_window.isVisible() {
             ns_window.orderFrontRegardless();
@@ -161,7 +188,7 @@ pub fn place(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn place(window: &WebviewWindow, monitor: &Monitor) -> tauri::Result<()> {
+pub fn place(window: &WebviewWindow, monitor: &Monitor, _notch: f64) -> tauri::Result<()> {
     let height = (HEIGHT * monitor.scale_factor()).round() as u32;
     // The first move can change the scale factor of the window, which makes Windows resize it
     window.set_position(*monitor.position())?;
@@ -202,8 +229,10 @@ pub fn is_hovered(window: &WebviewWindow) -> bool {
 
 /// The window lets clicks through and so gets no mouse events: the page is told when to fade
 pub fn set_faded(window: &WebviewWindow, faded: bool) -> tauri::Result<()> {
-    let opacity = if faded { "0.08" } else { "1" };
+    // The bars beside the notch disappear completely, so that the menu bar looks normal
+    let (opacity, bars) = if faded { ("0.08", "0") } else { ("1", "1") };
     window.eval(format!(
-        "document.body.style.transition = 'opacity 0.22s ease-in-out'; document.body.style.opacity = '{opacity}';"
+        "document.body.style.transition = 'opacity 0.22s ease-in-out'; document.body.style.opacity = '{opacity}'; \
+         document.documentElement.style.setProperty('--notch-bars-opacity', '{bars}');"
     ))
 }
