@@ -21,4 +21,9 @@ javascript:(function(){
     iframe.style.background = 'transparent';
     iframe.allow = 'autoplay';
     document.body.appendChild(iframe);
+    window.addEventListener('message', function(e) {
+        if (e.source === iframe.contentWindow && e.data && e.data.type === 'nfl-hud-extra-height') {
+            iframe.style.height = (72 + Math.min(Math.max(Number(e.data.px) || 0, 0), 800)) + 'px';
+        }
+    });
 })();

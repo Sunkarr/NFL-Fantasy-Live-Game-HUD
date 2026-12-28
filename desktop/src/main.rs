@@ -14,7 +14,7 @@ use std::{
     path::PathBuf,
     process::Child,
     sync::{
-        atomic::{AtomicBool, Ordering::Relaxed},
+        atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
         Mutex,
     },
     thread,
@@ -53,6 +53,8 @@ struct Hud {
     pushed: Mutex<Option<(serde_json::Value, Option<u8>)>>,
     hidden: AtomicBool,
     hovered: AtomicBool,
+    /// Space below the bar while the page shows the standings
+    extra_height: AtomicU32,
 }
 
 impl Hud {
@@ -92,6 +94,7 @@ fn main() {
             settings_window::restart_backend,
             settings_window::reset_settings,
             settings_window::refresh_players,
+            settings_window::preview_standings,
             settings_window::open_data_folder,
             settings_window::close_settings,
             settings_window::quit,
@@ -110,6 +113,7 @@ fn main() {
                 pushed: Mutex::default(),
                 hidden: AtomicBool::new(false),
                 hovered: AtomicBool::new(false),
+                extra_height: AtomicU32::new(0),
             });
             menu::create_tray(&handle)?;
             settings_window::open(&handle, None);
@@ -219,7 +223,7 @@ fn watch(app: &AppHandle) {
         }
         let app = app.clone();
         let _ = window.clone().run_on_main_thread(move || {
-            let hovered = overlay::is_hovered(&window);
+            let hovered = overlay::is_hovered(&window, app.state::<Hud>().extra_height.load(Relaxed));
             if app.state::<Hud>().hovered.swap(hovered, Relaxed) != hovered {
                 let _ = overlay::set_faded(&window, hovered);
             }
@@ -246,7 +250,15 @@ fn notch_offset(app: &AppHandle, screen: &Screen) -> f64 {
 
 fn move_to_selected_screen(app: &AppHandle) {
     if let (Some(window), Some(screen)) = (app.state::<Hud>().window(), selected_screen(app)) {
-        let _ = overlay::place(&window, &screen.monitor, notch_offset(app, &screen));
+        let extra = app.state::<Hud>().extra_height.load(Relaxed);
+        let _ = overlay::place(&window, &screen.monitor, notch_offset(app, &screen), extra);
+    }
+}
+
+/// Called when the page asks for more or less space below the bar
+fn set_extra_height(app: &AppHandle, extra: u32) {
+    if app.state::<Hud>().extra_height.swap(extra, Relaxed) != extra {
+        move_to_selected_screen(app);
     }
 }
 
@@ -324,6 +336,7 @@ fn push_settings(app: &AppHandle) {
             "injury_sound_enabled": settings.injury_sound_enabled,
             "injury_sound_theme": settings.injury_sound_theme,
             "highlight_threshold": settings.highlight_threshold,
+            "standings_enabled": settings.standings_enabled,
         });
         backend::post("/api/settings", &display)?;
         let mut league = json!({ "platform": settings.platform, "league_id": settings.league_id });

@@ -68,6 +68,7 @@ class NFLGameHUD {
     this.injuryTimer = null;
     this.audioCtx = null;
     this.toastTimer = null;
+    this.standingsTimers = [];
 
     // Visual Theme / Design Variant: clean_minimal | slate_nordic | stealth_oled | classic_glass
     this.theme = localStorage.getItem('nfl_hud_theme') || 'clean_minimal';
@@ -80,7 +81,8 @@ class NFLGameHUD {
       soundIcon: document.getElementById('sound-icon'),
       matchupsContainer: document.getElementById('hud-matchups-container') || document.getElementById('matchups-container'),
       highlightContainer: document.getElementById('hud-highlight-container') || document.getElementById('highlight-container'),
-      toast: document.getElementById('hud-toast')
+      toast: document.getElementById('hud-toast'),
+      standings: document.getElementById('hud-standings')
     };
 
     this.init();
@@ -161,6 +163,9 @@ class NFLGameHUD {
         break;
       case 'PUSH_INJURY':
         this.enqueueInjury(msg.injury);
+        break;
+      case 'SHOW_STANDINGS':
+        this.showStandings(msg.standings);
         break;
       case 'UPDATE_DISPLAY_SETTINGS':
         this.applyDisplaySettings(msg.settings);
@@ -1112,6 +1117,103 @@ class NFLGameHUD {
       metaText: injuryPart || inj.manager_name || '',
       points: Number(inj.points || 0).toFixed(1),
       timerSec: durationSec
+    });
+  }
+
+  // =========================================================================
+  // Live Standings (unfold below the highlight card after each slot of games)
+  // =========================================================================
+
+  // The window of the app and the frame of the browser script are only as high as the bar.
+  // The app reads the height it has to add from the title (overlay.rs), the script gets a message.
+  requestExtraHeight(px) {
+    const title = document.title.replace(/ \[\+\d+\]$/, '');
+    document.title = px ? `${title} [+${px}]` : title;
+    if (window.parent !== window) window.parent.postMessage({ type: 'nfl-hud-extra-height', px }, '*');
+  }
+
+  showStandings(standings) {
+    const box = this.dom.standings;
+    if (!box || !standings || !standings.rows || !standings.rows.length) return;
+    this.standingsTimers.forEach(clearTimeout);
+    this.standingsTimers = [];
+    const later = (ms, step) => this.standingsTimers.push(setTimeout(step, ms));
+
+    const rowHeight = 26;
+    const headerHeight = 30;
+    const rows = standings.rows;
+    const listHeight = rows.length * rowHeight;
+    const record = (r) => `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ''}`;
+    const byId = new Map(rows.map(row => [String(row.roster_id), row]));
+
+    box.classList.remove('is-open');
+    box.innerHTML = `
+      <div class="standings-header">
+        <span class="standings-title">Live Table</span>
+        <span class="standings-subtitle">As of now</span>
+        <span class="standings-week">Week ${Number(standings.week)}</span>
+      </div>
+      <div class="standings-rows" style="height: ${listHeight}px;">
+        ${rows.map(row => `
+          <div class="standings-row ${row.is_user_team ? 'is-user' : ''}" data-id="${this.escapeHtml(row.roster_id)}"
+               style="--team-color: ${this.escapeHtml(row.color_accent)}; transform: translateY(${(row.before.rank - 1) * rowHeight}px);">
+            <span class="standings-move is-same">–</span>
+            <span class="standings-rank">${Number(row.before.rank)}</span>
+            <span class="standings-name">${this.escapeHtml(row.team_name)}</span>
+            <span class="standings-record">${record(row.before)}</span>
+            <span class="standings-points">${Number(row.before.points).toFixed(1)}</span>
+          </div>`).join('')}
+        ${standings.playoff_cutoff ? `<div class="standings-cutoff" style="top: ${standings.playoff_cutoff * rowHeight}px;"></div>` : ''}
+      </div>`;
+    const elements = [...box.querySelectorAll('.standings-row')];
+
+    this.requestExtraHeight(headerHeight + listHeight + 12);
+
+    // The window needs a moment to grow
+    later(400, () => {
+      const card = this.dom.highlightContainer.getBoundingClientRect();
+      const top = this.dom.topBar.getBoundingClientRect().bottom;
+      box.style.left = `${card.left}px`;
+      box.style.width = `${card.width}px`;
+      box.style.top = `${top}px`;
+      // Without the space, e.g. in an OBS source as high as the bar, only a sliver would be visible
+      if (window.innerHeight < top + headerHeight + listHeight) {
+        this.requestExtraHeight(0);
+        return;
+      }
+      box.hidden = false;
+      box.getBoundingClientRect(); // Starts the transition from the folded state
+      box.classList.add('is-open');
+    });
+
+    later(3000, () => {
+      elements.forEach(el => {
+        const { after } = byId.get(el.dataset.id);
+        el.querySelector('.standings-record').textContent = record(after);
+        el.querySelector('.standings-points').textContent = Number(after.points).toFixed(1);
+        el.classList.add('is-updated');
+      });
+    });
+
+    later(5000, () => {
+      elements.forEach(el => {
+        const { before, after } = byId.get(el.dataset.id);
+        const up = before.rank - after.rank;
+        el.style.transform = `translateY(${(after.rank - 1) * rowHeight}px)`;
+        el.querySelector('.standings-rank').textContent = after.rank;
+        if (!up) return;
+        el.classList.add(up > 0 ? 'is-climbing' : 'is-falling');
+        const move = el.querySelector('.standings-move');
+        move.classList.remove('is-same');
+        move.textContent = `${up > 0 ? '▲' : '▼'}${Math.abs(up)}`;
+      });
+    });
+
+    const end = (Number(standings.duration_seconds) || 60) * 1000;
+    later(end, () => box.classList.remove('is-open'));
+    later(end + 700, () => {
+      box.hidden = true;
+      this.requestExtraHeight(0);
     });
   }
 

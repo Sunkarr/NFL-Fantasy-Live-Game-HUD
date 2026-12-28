@@ -33,6 +33,8 @@ pub struct Settings {
     pub injury_sound_theme: String,
     /// Points a player must gain at once for a big play
     pub highlight_threshold: f64,
+    /// The live standings after each slot of games
+    pub standings_enabled: bool,
     pub port: u16,
 }
 
@@ -57,6 +59,7 @@ impl Default for Settings {
             injury_sound_enabled: true,
             injury_sound_theme: "whistle_blow".into(),
             highlight_threshold: 5.0,
+            standings_enabled: true,
             port: DEFAULT_PORT,
         }
     }

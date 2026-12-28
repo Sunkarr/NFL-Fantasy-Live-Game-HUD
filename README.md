@@ -36,6 +36,9 @@ does the rest; your settings are kept. *Check for Updates…* in the menu looks 
 
 ![Player, highlight and injury card](docs/images/cards.png)
 
+- **Live table**: when all games of a time slot are over, the standings unfold for up to a minute, as if the week ended
+  now, and teams slide to their new rank. Only in the regular season of your league. *Preview* in the *Display*
+  tab shows an example. A dashed line marks the playoff places, unless everyone gets in or the league has divisions.
 - **Stays out of the way**: clicks go through to the stream, and the HUD fades while the mouse is over it.
 - **Any display**: pick the MacBook, a TV, a projector or an AirPlay screen.
 
@@ -82,7 +85,7 @@ Treat them like a password: the app stores them unencrypted in its `settings.jso
 ### Browser and OBS
 
 While the app runs, the overlay is also available at `http://localhost:8080/overlay`, for example as an OBS browser
-source (1920 × 78). It can only be reached from the same computer. If another app uses port 8080, choose a different one
+source (1920 × 78, or 1920 × 500 to include the live table). It can only be reached from the same computer. If another app uses port 8080, choose a different one
 in the *Advanced* tab, which also shows the address to copy. The scripts in `tampermonkey/` contain the port as well.
 
 ## Development

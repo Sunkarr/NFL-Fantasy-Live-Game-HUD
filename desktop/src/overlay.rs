@@ -5,6 +5,9 @@ use tauri::{AppHandle, Monitor, WebviewUrl, WebviewWindow, WebviewWindowBuilder}
 const LABEL: &str = "hud";
 const HEIGHT: f64 = 78.0;
 
+/// Enough for the standings of the largest leagues
+const MAX_EXTRA_HEIGHT: u32 = 800;
+
 pub struct Screen {
     /// Saved in the settings, so it should stay the same for the same screen
     pub name: String,
@@ -101,11 +104,25 @@ objc2::define_class!(
     }
 );
 
+/// The page asks for more height with its title, for example "NFL Fantasy Live Game HUD [+354]". It is only that
+/// high while it shows the standings: a large transparent window makes the stream below it stutter.
+pub fn extra_height(title: &str) -> u32 {
+    let extra = title.rsplit_once(" [+").and_then(|(_, rest)| rest.strip_suffix(']')?.parse().ok());
+    extra.unwrap_or(0).min(MAX_EXTRA_HEIGHT)
+}
+
 /// Call it from a background thread: creating a window inside an event handler can deadlock on Windows
 pub fn create(app: &AppHandle, url: &str, monitor: &Monitor, notch: f64) -> tauri::Result<WebviewWindow> {
     let url = WebviewUrl::External(url.parse().expect("the overlay URL is valid"));
     let builder = WebviewWindowBuilder::new(app, LABEL, url);
-    // The page fills whatever place() adds to the height with the black bars, also after a reload
+    let handle = app.clone();
+    let builder = builder.on_document_title_changed(move |_, title| {
+        let (app, extra) = (handle.clone(), extra_height(&title));
+        // Not here: resizing a window inside an event handler can deadlock on Windows
+        std::thread::spawn(move || crate::set_extra_height(&app, extra));
+    });
+    // The page fills whatever place() adds to the height with the black bars, also after a reload.
+    // place() replaces this with the exact height.
     #[cfg(target_os = "macos")]
     let builder = builder.initialization_script(format!(
         "document.documentElement.style.setProperty('--notch-height', 'max(0px, 100vh - {HEIGHT}px)');"
@@ -127,7 +144,7 @@ pub fn create(app: &AppHandle, url: &str, monitor: &Monitor, notch: f64) -> taur
     #[cfg(target_os = "macos")]
     make_panel(&window)?;
     window.show()?;
-    place(&window, monitor, notch)?;
+    place(&window, monitor, notch, 0)?;
     Ok(window)
 }
 
@@ -157,16 +174,20 @@ fn make_panel(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 /// Puts the HUD at the top of the screen and above fullscreen apps. `notch` is the height of the black bars
-/// above it, beside the notch, or 0.
+/// above it, beside the notch, or 0. `extra` is the space below it for the standings.
 #[cfg(target_os = "macos")]
-pub fn place(window: &WebviewWindow, monitor: &Monitor, notch: f64) -> tauri::Result<()> {
+pub fn place(window: &WebviewWindow, monitor: &Monitor, notch: f64, extra: u32) -> tauri::Result<()> {
     use objc2_app_kit::{NSScreen, NSScreenSaverWindowLevel, NSWindowCollectionBehavior as Behavior};
     use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
 
     let scale = monitor.scale_factor();
     let position = monitor.position().to_logical::<f64>(scale);
     let width = monitor.size().to_logical::<f64>(scale).width;
-    let height = HEIGHT + notch;
+    let height = HEIGHT + notch + f64::from(extra);
+    if extra > 0 {
+        // Otherwise the bars would grow with the window
+        window.eval(format!("document.documentElement.style.setProperty('--notch-height', '{notch}px');"))?;
+    }
     let target = window.clone();
     window.run_on_main_thread(move || {
         let (Some(ns_window), Some(main_thread)) = (ns_window(&target), MainThreadMarker::new()) else { return };
@@ -188,8 +209,8 @@ pub fn place(window: &WebviewWindow, monitor: &Monitor, notch: f64) -> tauri::Re
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn place(window: &WebviewWindow, monitor: &Monitor, _notch: f64) -> tauri::Result<()> {
-    let height = (HEIGHT * monitor.scale_factor()).round() as u32;
+pub fn place(window: &WebviewWindow, monitor: &Monitor, _notch: f64, extra: u32) -> tauri::Result<()> {
+    let height = ((HEIGHT + f64::from(extra)) * monitor.scale_factor()).round() as u32;
     // The first move can change the scale factor of the window, which makes Windows resize it
     window.set_position(*monitor.position())?;
     window.set_size(tauri::PhysicalSize::new(monitor.size().width, height))?;
@@ -205,26 +226,27 @@ fn ns_window(window: &WebviewWindow) -> Option<&objc2_app_kit::NSWindow> {
     unsafe { pointer.as_ref() }
 }
 
-/// Must be called on the main thread
+/// Whether the mouse is over the bar, without the `extra` space below it. Must be called on the main thread.
 #[cfg(target_os = "macos")]
-pub fn is_hovered(window: &WebviewWindow) -> bool {
+pub fn is_hovered(window: &WebviewWindow, extra: u32) -> bool {
     let Some(ns_window) = ns_window(window) else { return false };
     let mouse = objc2_app_kit::NSEvent::mouseLocation();
     let frame = ns_window.frame();
     (frame.origin.x..frame.origin.x + frame.size.width).contains(&mouse.x)
         // The top edge belongs to the HUD: the mouse stops exactly there
-        && mouse.y >= frame.origin.y
+        && mouse.y >= frame.origin.y + f64::from(extra)
         && mouse.y <= frame.origin.y + frame.size.height
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn is_hovered(window: &WebviewWindow) -> bool {
-    let (Ok(mouse), Ok(position), Ok(size)) = (window.cursor_position(), window.outer_position(), window.outer_size())
+pub fn is_hovered(window: &WebviewWindow, extra: u32) -> bool {
+    let (Ok(mouse), Ok(position), Ok(size), Ok(scale)) =
+        (window.cursor_position(), window.outer_position(), window.outer_size(), window.scale_factor())
     else {
         return false;
     };
     let (x, y) = (mouse.x - f64::from(position.x), mouse.y - f64::from(position.y));
-    (0.0..f64::from(size.width)).contains(&x) && (0.0..f64::from(size.height)).contains(&y)
+    (0.0..f64::from(size.width)).contains(&x) && (0.0..f64::from(size.height) - f64::from(extra) * scale).contains(&y)
 }
 
 /// The window lets clicks through and so gets no mouse events: the page is told when to fade
@@ -235,4 +257,17 @@ pub fn set_faded(window: &WebviewWindow, faded: bool) -> tauri::Result<()> {
         "document.body.style.transition = 'opacity 0.22s ease-in-out'; document.body.style.opacity = '{opacity}'; \
          document.documentElement.style.setProperty('--notch-bars-opacity', '{bars}');"
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::extra_height;
+
+    #[test]
+    fn reads_the_extra_height_from_the_title() {
+        assert_eq!(extra_height("NFL Fantasy Live Game HUD [+354]"), 354);
+        assert_eq!(extra_height("NFL Fantasy Live Game HUD"), 0);
+        assert_eq!(extra_height("HUD [+x]"), 0);
+        assert_eq!(extra_height("HUD [+99999]"), 800);
+    }
 }

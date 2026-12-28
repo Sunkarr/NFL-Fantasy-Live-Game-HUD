@@ -283,6 +283,40 @@ class ESPNFantasyClient:
                 continue
         return scoring_period
 
+    @staticmethod
+    def _season_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
+        """When the playoffs start and for how many teams, named like in Sleeper."""
+        schedule = settings.get("scheduleSettings") or {}
+        periods = schedule.get("matchupPeriods") or {}
+        last_weeks = periods.get(str(schedule.get("matchupPeriodCount"))) or []
+        return {
+            "playoff_week_start": max(int(w) for w in last_weeks) + 1 if last_weeks else 0,
+            "playoff_teams": int(schedule.get("playoffTeamCount") or 0),
+            "divisions": len(schedule.get("divisions") or []),
+        }
+
+    @staticmethod
+    def _records_before(schedule: List[Dict[str, Any]], matchup_period: int) -> Dict[int, Dict[str, Any]]:
+        """Wins, losses, ties and points of each team in the matchup periods before this one."""
+        records: Dict[int, Dict[str, Any]] = {}
+        for match in schedule:
+            if int(match.get("matchupPeriodId") or matchup_period) >= matchup_period:
+                continue
+            home, away = match.get("home") or {}, match.get("away") or {}
+            for side, own, other in (("HOME", home, away), ("AWAY", away, home)):
+                if not own.get("teamId"):
+                    continue
+                record = records.setdefault(int(own["teamId"]), {"wins": 0, "losses": 0, "ties": 0, "fpts": 0.0})
+                points, against = float(own.get("totalPoints") or 0), float(other.get("totalPoints") or 0)
+                record["fpts"] += points
+                if not other.get("teamId"):
+                    continue  # Bye
+                winner = match.get("winner")
+                if winner not in ("HOME", "AWAY", "TIE"):  # Not final yet
+                    winner = "TIE" if points == against else side if points > against else "OTHER"
+                record["ties" if winner == "TIE" else "wins" if winner == side else "losses"] += 1
+        return records
+
     async def get_league_bundle(
         self, week: int, season: Optional[str] = None
     ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -326,6 +360,7 @@ class ESPNFantasyClient:
             "season": str(self.season),
             "status": "in_season",
             "scoring_settings": scoring_settings,
+            "settings": self._season_settings(settings),
         }
 
         # 2. Users (Members)
@@ -346,6 +381,7 @@ class ESPNFantasyClient:
             users.append(user_dict)
 
         # 3. Rosters & Teams
+        records = self._records_before(schedule, self.find_matchup_period(settings, target_week))
         rosters: List[Dict[str, Any]] = []
         team_starters_map: Dict[int, List[str]] = {}
         team_players_map: Dict[int, List[str]] = {}
@@ -398,6 +434,7 @@ class ESPNFantasyClient:
                 "league_id": str(self.league_id),
                 "players": all_players,
                 "starters": starters,
+                "settings": records.get(tid, {}),
                 "metadata": {
                     "team_name": t_name,
                     "avatar": logo_url,

@@ -788,6 +788,123 @@ html::before {
 }
 
 /* ==========================================================================
+   Live Standings (below the highlight card, only visible for a minute)
+   ========================================================================== */
+.standings {
+  position: fixed;
+  z-index: 2147483647;
+  background: var(--bg-hud);
+  border: 1px solid var(--border-subtle);
+  border-top: none;
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
+  overflow: hidden;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.standings.is-open {
+  clip-path: inset(0);
+}
+
+.standings-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.standings-subtitle,
+.standings-week {
+  color: var(--color-text-muted);
+}
+
+.standings-week {
+  margin-left: auto;
+}
+
+.standings-rows {
+  position: relative;
+}
+
+.standings-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26px;
+  display: grid;
+  grid-template-columns: 32px 22px minmax(0, 1fr) auto 62px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 8px;
+  background: var(--bg-card);
+  color: var(--team-color);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 1.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.standings-row.is-user {
+  background: #263247;
+}
+
+/* Teams on their way up pass in front of the others */
+.standings-row.is-climbing {
+  z-index: 2;
+}
+
+.standings-row.is-falling {
+  z-index: 1;
+}
+
+.standings-move {
+  font-size: 12px;
+  text-align: center;
+}
+
+.standings-move.is-same {
+  opacity: 0.45;
+}
+
+.standings-rank,
+.standings-points {
+  text-align: right;
+}
+
+.standings-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 4px;
+}
+
+.standings-row.is-updated .standings-record,
+.standings-row.is-updated .standings-points {
+  animation: standings-update 0.8s ease-out;
+}
+
+.standings-cutoff {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  border-top: 1px dashed var(--color-text-muted);
+}
+
+@keyframes standings-update {
+  from { color: #ffffff; }
+}
+
+/* ==========================================================================
    Animations
    ========================================================================== */
 @keyframes rz-dot-pulse {

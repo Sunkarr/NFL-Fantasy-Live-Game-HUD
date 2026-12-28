@@ -943,6 +943,7 @@
         <button id="toggle-injury-sound-btn" class="btn-active" onclick="toggleInjurySound()">
           <span id="injury-sound-icon">📯</span> Injury Sound: <span id="injury-sound-text">ON</span>
         </button>
+        <button onclick="showTestStandings()">📊 Test Live Table</button>
       </div>
     </div>
 
@@ -2307,6 +2308,15 @@
         showToast(injuriesEnabled ? '🚑 Injury Alerts Enabled' : '⏸️ Injury Alerts Disabled');
       } catch (e) {
         showToast('Error updating injuries toggle');
+      }
+    }
+
+    async function showTestStandings() {
+      try {
+        const res = await fetch('/api/test/standings', { method: 'POST' });
+        showToast(res.ok ? '📊 Live table with simulated results' : 'No teams loaded');
+      } catch (e) {
+        showToast('Error showing the live table');
       }
     }
 

@@ -182,6 +182,12 @@ pub fn refresh_players() -> Result<(), String> {
     backend::post("/api/players/refresh-cache", &serde_json::json!({})).map_err(|error| error.to_string())
 }
 
+/// Shows the live table in the HUD with made-up results
+#[tauri::command(async)]
+pub fn preview_standings() -> Result<(), String> {
+    backend::post("/api/test/standings", &serde_json::json!({})).map_err(|error| error.to_string())
+}
+
 #[tauri::command(async)]
 pub fn open_data_folder(app: AppHandle) -> Result<(), String> {
     open_with_system(data_dir(&app).as_os_str()).map_err(|error| error.to_string())

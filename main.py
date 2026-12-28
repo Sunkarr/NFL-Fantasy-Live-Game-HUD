@@ -203,6 +203,7 @@ async def set_display_settings(
     injury_sound_theme: Optional[str] = Body(None, embed=True),
     top_players_only: Optional[bool] = Body(None, embed=True),
     highlight_threshold: Optional[float] = Body(None, embed=True),
+    standings_enabled: Optional[bool] = Body(None, embed=True),
     theme: Optional[str] = Body(None, embed=True)
 ):
     """Set matchup display mode, animation speed, highlight and injury alert parameters."""
@@ -219,6 +220,7 @@ async def set_display_settings(
         injury_sound_theme=injury_sound_theme,
         top_players_only=top_players_only,
         highlight_threshold=highlight_threshold,
+        standings_enabled=standings_enabled,
         theme=theme
     )
     if engine.current_state:
@@ -363,6 +365,16 @@ async def mock_league(teams_count: int = Body(12, embed=True)):
         "state": state.model_dump()
     })
     return {"status": "ok", "teams_count": teams_count, "matchups_count": len(state.matchups)}
+
+
+@app.post("/api/test/standings")
+async def show_test_standings():
+    """Show the live standings with made-up results."""
+    standings = engine.simulate_standings()
+    if not standings["rows"]:
+        raise HTTPException(status_code=404, detail="No teams loaded")
+    await ws_manager.broadcast({"type": "SHOW_STANDINGS", "standings": standings})
+    return {"status": "ok", "standings": standings}
 
 
 @app.post("/api/test/set-redzone")

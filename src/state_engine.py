@@ -12,6 +12,9 @@ from src.models import (
 from src.sleeper_client import SleeperClient
 from src.espn_client import ESPNFantasyClient
 from src.nfl_game_tracker import NFLGameTracker
+from src.standings import (
+    PREVIEW_SECONDS, SlotWatcher, is_regular_season, live_table, official_table, playoff_cutoff, simulated_tables, standings_message
+)
 from src.ws_manager import ConnectionManager
 from src.config import (
     LEAGUE_ID, TEAM_NAME, HIGHLIGHT_THRESHOLD,
@@ -96,6 +99,9 @@ class HUDStateEngine:
             swid=ESPN_SWID
         )
         self.nfl_tracker = NFLGameTracker()
+        self.slot_watcher = SlotWatcher()
+        self.league_info: Dict[str, Any] = {}
+        self.last_standings: Optional[Tuple[Any, Dict[int, Dict[str, Any]]]] = None  # (league and week, table shown last)
 
         self.current_state: Optional[HUDState] = None
         self.prev_player_points: Dict[str, float] = {}  # pid -> last seen points
@@ -217,6 +223,7 @@ class HUDStateEngine:
         injury_sound_theme: Optional[str] = None,
         top_players_only: Optional[bool] = None,
         highlight_threshold: Optional[float] = None,
+        standings_enabled: Optional[bool] = None,
         theme: Optional[str] = None
     ) -> DisplaySettings:
         """Update display mode, animation speed, highlight and injury alert parameters."""
@@ -255,6 +262,8 @@ class HUDStateEngine:
             self.display_settings.top_players_only = top_players_only
         if highlight_threshold is not None and highlight_threshold > 0:
             self.display_settings.highlight_threshold = highlight_threshold
+        if standings_enabled is not None:
+            self.display_settings.standings_enabled = standings_enabled
         if theme in ["clean_minimal", "slate_nordic", "stealth_oled", "classic_glass"]:
             self.display_settings.theme = theme
 
@@ -623,6 +632,7 @@ class HUDStateEngine:
             projections_enabled = (
                 current_week == nfl_state.get("week") and str(season) == str(nfl_state.get("season"))
             )
+            is_current_week = projections_enabled
             projections: Dict[str, Dict[str, Any]] = {}
 
             # 2. Concurrently fetch League, Users, Rosters, Matchups, Weekly Stats, ESPN Scoreboard, and ESPN Injuries
@@ -646,6 +656,7 @@ class HUDStateEngine:
                     self.nfl_tracker.fetch_injuries()
                 )
             scoring_settings = league_info.get("scoring_settings", {}) if isinstance(league_info, dict) else {}
+            self.league_info = league_info or {}
             fresh_stats_loaded = False
             # Without game times, a finished player would get their projection on top
             projections_enabled = projections_enabled and bool(self.nfl_tracker.team_status_cache)
@@ -1204,11 +1215,46 @@ class HUDStateEngine:
                 "state": self.current_state.model_dump()
             })
 
+            if is_current_week and season_type == "regular":
+                standings = self._due_standings(league_info, rosters, raw_matchups, current_week)
+                if standings:
+                    await self.ws_manager.broadcast({"type": "SHOW_STANDINGS", "standings": standings})
+
             return self.current_state
 
         except Exception as e:
             logger.error(f"Failed to refresh HUD state: {e}", exc_info=True)
             raise e
+
+    def _due_standings(
+        self, league: Dict[str, Any], rosters: List[Dict[str, Any]], matchups: List[Dict[str, Any]], week: int
+    ) -> Optional[Dict[str, Any]]:
+        """The live standings, if a slot of games has just ended in the regular season of the league."""
+        # Around the change of the week, the scoreboard can be a week off
+        if self.nfl_tracker.games_week != week or not is_regular_season(league, week) or not rosters or not matchups:
+            return None
+        scope = (self.platform, self.current_state.league_id, week)
+        if not self.slot_watcher.check(scope, self.nfl_tracker.games, time.time()):
+            return None
+        official = official_table(rosters)
+        after = live_table(official, matchups, league, week)
+        # The first table of a week is compared with the official one
+        before = self.last_standings[1] if self.last_standings and self.last_standings[0] == scope else official
+        self.last_standings = (scope, after)
+        if not self.display_settings.standings_enabled:
+            return None
+        return standings_message(before, after, self.rosters_map, week, playoff_cutoff(league, len(after)))
+
+    def simulate_standings(self) -> Dict[str, Any]:
+        """The live standings of the shown teams with made-up results."""
+        teams = {} if self.mock_league_active else dict(self.rosters_map)
+        if not teams and self.current_state:
+            for m in self.current_state.matchups:
+                teams.update({t.roster_id: t.model_dump() for t in (m.team_a, m.team_b) if t})
+        before, after = simulated_tables(list(teams))
+        cutoff = len(teams) // 2 if self.mock_league_active else playoff_cutoff(self.league_info, len(teams))
+        message = standings_message(before, after, teams, 12, cutoff)
+        return {**message, "duration_seconds": PREVIEW_SECONDS}
 
     def set_mock_redzone(self, matchup_id: int, team_side: str, count: int, player_names: Optional[List[str]] = None) -> bool:
         """Dynamically set the Red Zone count on a matchup team for testing."""

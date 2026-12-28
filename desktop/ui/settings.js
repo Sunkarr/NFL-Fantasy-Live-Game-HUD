@@ -6,7 +6,7 @@ const API = 'https://api.github.com/repos/Sunkarr/NFL-Fantasy-Live-Game-HUD/rele
 const LATEST = `${API}/latest`;
 // The ids of the controls are the names of the settings
 const SELECTS = ['platform', 'mode', 'speed', 'soundTheme', 'injurySoundTheme'];
-const CHECKS = ['belowNotch', 'topPlayersOnly', 'highlightsEnabled', 'soundEnabled', 'injuriesEnabled', 'injurySoundEnabled'];
+const CHECKS = ['belowNotch', 'topPlayersOnly', 'standingsEnabled', 'highlightsEnabled', 'soundEnabled', 'injuriesEnabled', 'injurySoundEnabled'];
 const TEXTS = ['espnS2', 'espnSwid'];
 const NUMBERS = ['port', 'highlightThreshold'];
 
@@ -160,6 +160,18 @@ for (const button of document.querySelectorAll('[data-preview]')) {
     invoke('preview_sound', { name }).catch(console.error);
   });
 }
+
+// Works also while the table is turned off, to try it out
+$('previewStandings').addEventListener('click', async () => {
+  const button = $('previewStandings');
+  if (state?.hidden) return flash(button, 'HUD Is Hidden');
+  try {
+    await invoke('preview_standings');
+  } catch (error) {
+    console.error(error);
+    flash(button, 'Not Available');
+  }
+});
 
 // Advanced -------------------------------------------------------------------
 

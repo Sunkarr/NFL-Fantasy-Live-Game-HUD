@@ -118,6 +118,13 @@
           <label class="check"><input type="checkbox" id="topPlayersOnly" /> Show only top 10</label>
         </div>
       </div>
+      <h2>Live Table</h2>
+      <div class="group">
+        <div class="row" data-info="When all games of a time slot are over, the standings of your league unfold below the player card for up to a minute: the table as if the week ended now.&#10;&#10;Only in the regular season of your league, not in its playoffs. Preview shows it in the HUD for 15 seconds, with your teams and made-up results.">
+          <label class="check"><input type="checkbox" id="standingsEnabled" /> Show after each time slot</label>
+          <button id="previewStandings">Preview</button>
+        </div>
+      </div>
     </section>
 
     <section id="alerts" role="tabpanel" aria-labelledby="tab-alerts" hidden>
@@ -173,7 +180,7 @@
           <label for="port">Port:</label>
           <input type="number" id="port" min="1024" max="65535" step="1" required />
         </div>
-        <div class="row" data-info="Shows the HUD in a browser, or in OBS as a browser source with 1920 × 78 pixels. It only works on this computer and changes with the port.">
+        <div class="row" data-info="Shows the HUD in a browser, or in OBS as a browser source with 1920 × 78 pixels, or 1920 × 500 to include the live table. It only works on this computer and changes with the port.">
           <label for="overlayUrl">HUD Address:</label>
           <input id="overlayUrl" readonly />
           <button id="copyUrl">Copy</button>

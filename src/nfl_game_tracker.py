@@ -1,6 +1,7 @@
 import time
 import logging
-from typing import Dict, Any, Optional
+from datetime import datetime
+from typing import Dict, Any, List, Optional
 import httpx
 
 logger = logging.getLogger(__name__)
@@ -45,12 +46,22 @@ class TeamGameInfo(dict):
         self.is_redzone = is_redzone
 
 
+def parse_kickoff(date: Optional[str]) -> Optional[float]:
+    """ESPN's "2026-12-29T01:15Z" as a timestamp."""
+    try:
+        return datetime.fromisoformat(str(date).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
 class NFLGameTracker:
     """Tracks live NFL game statuses, clocks, completion percentages, red zone states, and player injuries."""
 
     def __init__(self):
         self.client = httpx.AsyncClient(timeout=8.0)
         self.team_status_cache: Dict[str, TeamGameInfo] = {}
+        self.games: List[Dict[str, Any]] = []  # {kickoff, done} of every game of the week
+        self.games_week: Optional[int] = None
         self.last_fetched: float = 0.0
         self.cache_ttl: float = 15.0  # 15 seconds TTL for ESPN Scoreboard
 
@@ -76,6 +87,7 @@ class NFLGameTracker:
 
             team_lookup: Dict[str, TeamGameInfo] = {}
             events = data.get("events", [])
+            games: List[Dict[str, Any]] = []
 
             for ev in events:
                 comps = ev.get("competitions", [])
@@ -88,6 +100,10 @@ class NFLGameTracker:
                 detail = status_type.get("shortDetail", "")
                 period = status.get("period", 0)
                 display_clock = status.get("displayClock", "0:00")
+
+                kickoff = parse_kickoff(ev.get("date"))
+                if kickoff and status_type.get("name") not in ("STATUS_POSTPONED", "STATUS_CANCELED"):
+                    games.append({"kickoff": kickoff, "done": state == "post"})
 
                 # Situation (Possession & Red Zone)
                 situation = comp.get("situation", {}) or {}
@@ -164,6 +180,8 @@ class NFLGameTracker:
                         )
 
             self.team_status_cache = team_lookup
+            self.games = games
+            self.games_week = (data.get("week") or {}).get("number")
             self.last_fetched = now
             return team_lookup
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NFL Fantasy Live Game HUD — Stream Injector
 // @namespace    https://github.com/Sunkarr/NFL-Fantasy-Live-Game-HUD
-// @version      1.0.0
+// @version      1.1.0
 // @description  Injects an Ultra-Slim 68px NFL Fantasy Live Top Bar directly above any NFL livestream (DAZN, RTL+, YouTube TV, NFL.com).
 // @author       NFL Fantasy Live Game HUD
 // @match        https://www.dazn.com/*
@@ -42,6 +42,13 @@
 
         iframe.setAttribute("allow", "autoplay; encrypted-media");
         document.body.appendChild(iframe);
+
+        // The live standings need more height for a minute
+        window.addEventListener("message", (e) => {
+            if (e.source === iframe.contentWindow && e.data && e.data.type === "nfl-hud-extra-height") {
+                iframe.style.height = `${72 + Math.min(Math.max(Number(e.data.px) || 0, 0), 800)}px`;
+            }
+        });
         console.log("[NFL HUD] Injected Live Game HUD bar successfully.");
     }
 
