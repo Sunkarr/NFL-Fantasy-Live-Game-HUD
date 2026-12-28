@@ -6,6 +6,8 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
 ### Added
 - A dot on the points bar shows the projected result: its color is the projected winner's, and the further it is from the middle, the clearer the win. It moves with the games and disappears when all starters are done.
 - "Show only top 10" under Display in the settings limits the player cards to the 10 best players of each position.
