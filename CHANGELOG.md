@@ -6,6 +6,8 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
 ### Added
 - The new *Advanced* tab in the settings: choose another port if a different app uses 8080, copy the address of the HUD for OBS, update the player list, open the folder with settings and log, and reset the settings.
 - Set in the *Alerts* tab how many points make a big play.
