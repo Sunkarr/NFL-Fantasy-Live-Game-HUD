@@ -6,6 +6,15 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+### Added
+- A dot on the points bar shows the projected result: its color is the projected winner's, and the further it is from the middle, the clearer the win. It moves with the games and disappears when all starters are done.
+- "Show only top 10" under Display in the settings limits the player cards to the 10 best players of each position.
+
+### Fixed
+- The playing time bar no longer jumps back when a game goes into overtime.
+- After switching the league, the points bars and photo rings use the colors of the new league right away.
+- The scores of a matchup are centered on the dot between them, also when one is much longer than the other.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

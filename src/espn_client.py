@@ -63,16 +63,23 @@ ESPN_STAT_MAP: Dict[int, Tuple[str, ...]] = {
 ESPN_NON_STARTER_SLOTS = (20, 21)
 
 
-def espn_player_week_points(player: Dict[str, Any], scoring_period: int) -> Optional[float]:
-    """Actual fantasy points of an ESPN player in one scoring period, by the league's rules.
+# ESPN's statSourceId
+ESPN_ACTUAL = 0
+ESPN_PROJECTED = 1
+
+
+def espn_player_week_points(
+    player: Dict[str, Any], scoring_period: int, source: int = ESPN_ACTUAL
+) -> Optional[float]:
+    """Actual or projected fantasy points of an ESPN player in one scoring period, by the league's rules.
 
     ESPN computes them itself (`appliedTotal`), so custom scoring rules are always respected.
-    Returns None if ESPN sent no actual stats for that period (player hasn't played yet).
+    Returns None if ESPN sent no such stats for that period (e.g. player hasn't played yet).
     """
     for st in player.get("stats") or []:
         if (
             st.get("scoringPeriodId") == scoring_period
-            and st.get("statSourceId") == 0  # 0 = actual, 1 = projected
+            and st.get("statSourceId") == source
             and st.get("appliedTotal") is not None
         ):
             try:
@@ -343,6 +350,7 @@ class ESPNFantasyClient:
         team_starters_map: Dict[int, List[str]] = {}
         team_players_map: Dict[int, List[str]] = {}
         team_points_map: Dict[int, Dict[str, float]] = {}
+        team_projected_map: Dict[int, Dict[str, float]] = {}
 
         for t in teams:
             tid = int(t.get("id", 0))
@@ -355,6 +363,7 @@ class ESPNFantasyClient:
             all_players: List[str] = []
             starters: List[str] = []
             points: Dict[str, float] = {}
+            projected: Dict[str, float] = {}
 
             for entry in entries:
                 p_obj = entry.get("playerPoolEntry", {}).get("player", {})
@@ -368,9 +377,13 @@ class ESPNFantasyClient:
                 week_pts = espn_player_week_points(p_obj, target_week)
                 if week_pts is not None:
                     points[sleeper_id] = week_pts
+                week_proj = espn_player_week_points(p_obj, target_week, ESPN_PROJECTED)
+                if week_proj is not None:
+                    projected[sleeper_id] = week_proj
 
             team_starters_map[tid] = starters
             team_points_map[tid] = points
+            team_projected_map[tid] = projected
             team_players_map[tid] = all_players
 
             # If user exists in members, attach team name
@@ -414,6 +427,7 @@ class ESPNFantasyClient:
                         team_starters_map.get(tid, []),
                         team_players_map.get(tid, []),
                         team_points_map.get(tid, {}),
+                        team_projected_map.get(tid, {}),
                     )
                 )
 
@@ -432,11 +446,13 @@ class ESPNFantasyClient:
         starters: List[str],
         players: List[str],
         players_points: Dict[str, float],
+        players_projected: Dict[str, float],
     ) -> Dict[str, Any]:
         """One team's side of a matchup, in the shape of a Sleeper matchup entry."""
         starters = list(starters)
         players = list(players)
         players_points = dict(players_points)
+        players_projected = dict(players_projected)
 
         # The lineup of the matchup itself is the most accurate for this week (mMatchupScore).
         live_entries = (team_data.get("rosterForCurrentScoringPeriod") or {}).get("entries") or []
@@ -453,6 +469,9 @@ class ESPNFantasyClient:
                     week_pts = round(float(entry["playerPoolEntry"]["appliedStatTotal"]), 2)
                 if week_pts is not None:
                     players_points[sleeper_id] = week_pts
+                week_proj = espn_player_week_points(p_obj, scoring_period, ESPN_PROJECTED)
+                if week_proj is not None:
+                    players_projected[sleeper_id] = week_proj
 
         week_points = round(sum(players_points.get(pid, 0.0) for pid in starters), 2)
 
@@ -477,4 +496,5 @@ class ESPNFantasyClient:
             "players": players,
             "points": total,
             "players_points": players_points,
+            "players_projected": players_projected,
         }

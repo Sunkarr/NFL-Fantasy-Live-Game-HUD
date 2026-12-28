@@ -11,7 +11,7 @@ class PlayerInfo(BaseModel):
     injury_status: Optional[str] = "Healthy"
     headshot_url: str
     points: float = 0.0
-    projected_points: float = 0.0
+    projected_points: float = 0.0       # Expected final points: moves with the game
     game_status: Optional[str] = "PRE"  # PRE, IN_PROGRESS, HALFTIME, FINAL
     game_clock: Optional[str] = ""
     game_progress_pct: float = 0.0      # 0.0 - 1.0
@@ -26,7 +26,7 @@ class TeamScore(BaseModel):
     manager_name: str
     avatar_url: str
     points: float = 0.0
-    projected_points: float = 0.0
+    projected_points: float = 0.0       # Expected final points, 0 = no projection available
     starters_count: int = 9
     starters_played_count: int = 0
     starters_in_progress_count: int = 0
@@ -122,6 +122,7 @@ class DisplaySettings(BaseModel):
     injuries_enabled: bool = True
     injury_sound_enabled: bool = True
     injury_sound_theme: Literal["whistle_blow", "buzzer_flat", "flatline", "record_scratch"] = "whistle_blow"
+    top_players_only: bool = False  # Player cards: only the top 10 of each position
     theme: Literal["clean_minimal", "slate_nordic", "stealth_oled", "classic_glass"] = "clean_minimal"
 
 

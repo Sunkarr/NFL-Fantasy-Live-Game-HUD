@@ -34,9 +34,30 @@ def calculate_fantasy_points(stats: Dict[str, Any], rules: Dict[str, float]) -> 
                     pts += float(stats[stat_k]) * float(mult)
                 except (ValueError, TypeError):
                     pass
-    if pts == 0.0:
+    else:
         pts = stats.get("pts_ppr") or stats.get("pts_half_ppr") or stats.get("pts_std") or 0.0
     return round(float(pts), 2)
+
+
+def projected_stats_for_rules(stats: Dict[str, Any], rules: Dict[str, float]) -> Dict[str, Any]:
+    """Fill in kicking stats that leagues can score but Sleeper doesn't project separately."""
+    stats = dict(stats)
+    if "fgm_50p" in stats and not rules.get("fgm_50p"):
+        stats.setdefault("fgm_50_59", stats["fgm_50p"])  # Kicks from 60+ are rare
+    if "fga" in stats and "fgm" in stats:
+        stats.setdefault("fgmiss", max(0.0, stats["fga"] - stats["fgm"]))
+    return stats
+
+
+def live_projection(points: float, pregame: float, progress: float, position: str = "", is_out: bool = False) -> float:
+    """Expected final points of a player: what they have, plus their projection for the time left."""
+    if is_out:
+        return points
+    remaining = 1.0 - min(1.0, max(0.0, progress))
+    if position == "DEF":
+        # A defense starts with points for a shutout and loses them, so its points don't add up over the game
+        points *= 1.0 - remaining
+    return points + pregame * remaining
 
 def resolve_avatar_url(raw_val: Optional[Any]) -> Optional[str]:
     """
@@ -193,6 +214,7 @@ class HUDStateEngine:
         injuries_enabled: Optional[bool] = None,
         injury_sound_enabled: Optional[bool] = None,
         injury_sound_theme: Optional[str] = None,
+        top_players_only: Optional[bool] = None,
         theme: Optional[str] = None
     ) -> DisplaySettings:
         """Update display mode, animation speed, highlight and injury alert parameters."""
@@ -227,6 +249,8 @@ class HUDStateEngine:
             self.display_settings.injury_sound_enabled = injury_sound_enabled
         if injury_sound_theme in ["whistle_blow", "buzzer_flat", "flatline", "record_scratch"]:
             self.display_settings.injury_sound_theme = injury_sound_theme
+        if top_players_only is not None:
+            self.display_settings.top_players_only = top_players_only
         if theme in ["clean_minimal", "slate_nordic", "stealth_oled", "classic_glass"]:
             self.display_settings.theme = theme
 
@@ -310,6 +334,7 @@ class HUDStateEngine:
                 manager_name=m_a[0],
                 avatar_url=m_a[2],
                 points=pts_a,
+                projected_points=round(pts_a + (1 - min_a / 540.0) * random.uniform(90.0, 150.0), 1),
                 starters_count=9,
                 minutes_played=min_a,
                 total_minutes=540.0,
@@ -327,6 +352,7 @@ class HUDStateEngine:
                 manager_name=m_b[0],
                 avatar_url=m_b[2],
                 points=pts_b,
+                projected_points=round(pts_b + (1 - min_b / 540.0) * random.uniform(90.0, 150.0), 1),
                 starters_count=9,
                 minutes_played=min_b,
                 total_minutes=540.0,
@@ -589,6 +615,12 @@ class HUDStateEngine:
             season_type = nfl_state.get("season_type", "regular")
             season = (self.espn.season if (self.platform == "espn" and self.espn.season) else None) or nfl_state.get("season") or CURRENT_SEASON
 
+            # The scoreboard only knows the current week, so other weeks have no live projection
+            projections_enabled = (
+                current_week == nfl_state.get("week") and str(season) == str(nfl_state.get("season"))
+            )
+            projections: Dict[str, Dict[str, Any]] = {}
+
             # 2. Concurrently fetch League, Users, Rosters, Matchups, Weekly Stats, ESPN Scoreboard, and ESPN Injuries
             # Note: league_info, users, and rosters resolve from in-memory cache in 0ms when fresh
             if self.platform == "espn":
@@ -599,17 +631,20 @@ class HUDStateEngine:
                     self.nfl_tracker.fetch_injuries()
                 )
             else:
-                league_info, users, rosters, raw_matchups, weekly_stats, _, espn_injuries = await asyncio.gather(
+                league_info, users, rosters, raw_matchups, weekly_stats, projections, _, espn_injuries = await asyncio.gather(
                     self.sleeper.get_league_info(force_refresh=is_initial),
                     self.sleeper.get_league_users(force_refresh=is_initial),
                     self.sleeper.get_league_rosters(force_refresh=is_initial),
                     self.sleeper.get_matchups(current_week, force_refresh=is_initial),
                     self.sleeper.get_weekly_stats(season=season, week=current_week, season_type=season_type),
+                    self.sleeper.get_weekly_projections(season=season, week=current_week, season_type=season_type),
                     self.nfl_tracker.fetch_scoreboard(),
                     self.nfl_tracker.fetch_injuries()
                 )
             scoring_settings = league_info.get("scoring_settings", {}) if isinstance(league_info, dict) else {}
             fresh_stats_loaded = False
+            # Without game times, a finished player would get their projection on top
+            projections_enabled = projections_enabled and bool(self.nfl_tracker.team_status_cache)
 
             # Fast-path: Check if users and rosters match cached fingerprints
             users_fp = id(users)
@@ -756,6 +791,9 @@ class HUDStateEngine:
                     starters_in_progress_count = 0
                     total_minutes_played = 0.0
                     redzone_players: List[str] = []
+                    espn_projected = m_entry.get("players_projected") or {}
+                    has_projections = projections_enabled and bool(projections or espn_projected)
+                    projected_total = total_points
 
                     # 1. Process Starters for matchup scorecard, minutes, and red zone
                     for pid in starters:
@@ -800,6 +838,18 @@ class HUDStateEngine:
                             if st.lower() in ["questionable", "out", "doubtful", "injured reserve", "ir"]:
                                 starter_inj_status = st
 
+                        projected = 0.0
+                        if has_projections:
+                            pregame = espn_projected.get(str(pid))
+                            if pregame is None:
+                                pregame = calculate_fantasy_points(
+                                    projected_stats_for_rules(projections.get(str(pid)) or {}, scoring_settings),
+                                    scoring_settings
+                                )
+                            is_out = starter_inj_status.lower() in ["out", "injured reserve", "ir"]
+                            projected = live_projection(pts, pregame, progress_pct, p_info["position"], is_out)
+                            projected_total += projected - pts
+
                         player_model = PlayerInfo(
                             player_id=str(pid),
                             name=p_info["name"],
@@ -807,6 +857,7 @@ class HUDStateEngine:
                             team=team_abbr,
                             injury_status=starter_inj_status,
                             points=pts,
+                            projected_points=round(projected, 2),
                             game_status=status,
                             game_clock=clock,
                             game_progress_pct=progress_pct,
@@ -980,6 +1031,7 @@ class HUDStateEngine:
                         manager_name=r_meta["manager_name"],
                         avatar_url=r_meta["avatar_url"],
                         points=round(total_points, 2),
+                        projected_points=round(projected_total, 2) if has_projections else 0.0,
                         starters_count=len(starters_detail),
                         starters_played_count=starters_played_count,
                         starters_in_progress_count=starters_in_progress_count,

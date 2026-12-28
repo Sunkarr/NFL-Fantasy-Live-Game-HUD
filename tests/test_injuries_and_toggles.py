@@ -119,6 +119,15 @@ class TestInjuriesAndToggles(unittest.TestCase):
             res = self.client.get(f"/static/sounds/{f}")
             self.assertEqual(res.status_code, 200, f"Sound file {f} must return HTTP 200")
             self.assertGreater(len(res.content), 100, f"Sound file {f} must have non-empty audio content")
+    def test_top_players_only_setting(self):
+        self.assertFalse(self.client.get("/api/state").json()["display_settings"]["top_players_only"])
+        for enabled in (True, False):
+            res = self.client.post("/api/settings", json={"top_players_only": enabled})
+            self.assertEqual(res.json()["settings"]["top_players_only"], enabled)
+            # Other settings leave it alone
+            res = self.client.post("/api/settings", json={"speed": "normal"})
+            self.assertEqual(res.json()["settings"]["top_players_only"], enabled)
+
 
 if __name__ == "__main__":
     unittest.main()

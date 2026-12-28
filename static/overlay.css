@@ -339,9 +339,10 @@ html::before {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr; /* Equal sides keep the divider in the middle, also between 122.3 and 66.4 */
+  width: max-content;
   align-items: center;
-  justify-content: center;
   gap: clamp(4px, 0.5vw, 8px);
   pointer-events: none;
   white-space: nowrap;
@@ -357,6 +358,10 @@ html::before {
   line-height: 1;
   color: #a9b6c9;
   transition: color 0.2s ease;
+}
+
+.team-score.score-a {
+  text-align: right;
 }
 
 .team-score.leading {
@@ -416,6 +421,23 @@ html::before {
   background: var(--team-color);
   box-shadow: 0 0 5px -1px var(--team-color);
   transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+/* Projected final split, in the color of the projected winner. The dark ring sets it apart from a bar of the same color */
+.projection-dot {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--score-bar-height) + 4px);
+  height: calc(var(--score-bar-height) + 4px);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #0b0e14;
+  transform: translate(-50%, -50%);
+  transition: left 0.6s ease, background-color 0.3s ease;
+  z-index: 3;
+}
+
+.projection-dot[hidden] {
+  display: none;
 }
 
 /* 2. Minutes Played Bar (Bright silver-gray bar, clearly visible on beamers/projectors) */

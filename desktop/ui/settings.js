@@ -6,7 +6,7 @@ const API = 'https://api.github.com/repos/Sunkarr/NFL-Fantasy-Live-Game-HUD/rele
 const LATEST = `${API}/latest`;
 // The ids of the controls are the names of the settings
 const SELECTS = ['platform', 'mode', 'speed', 'soundTheme', 'injurySoundTheme'];
-const CHECKS = ['belowNotch', 'highlightsEnabled', 'soundEnabled', 'injuriesEnabled', 'injurySoundEnabled'];
+const CHECKS = ['belowNotch', 'topPlayersOnly', 'highlightsEnabled', 'soundEnabled', 'injuriesEnabled', 'injurySoundEnabled'];
 
 // Only macOS has a page that reaches into the title bar, see settings_window.rs
 document.documentElement.classList.toggle('macos', navigator.userAgent.includes('Mac OS X') && !/Chrome/.test(navigator.userAgent));

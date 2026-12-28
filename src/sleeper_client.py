@@ -44,6 +44,11 @@ class SleeperClient:
         self._weekly_stats_time: Dict[str, float] = {}
         self._weekly_stats_ttl: float = 10.0  # 10s for live detailed stats
 
+        self._projections_cache: Dict[str, Dict[str, Any]] = {}
+        self._projections_next_fetch: Dict[str, float] = {}
+        self._projections_ttl: float = 600.0  # 10 minutes, as long as Sleeper itself caches them
+        self._projections_retry: float = 60.0  # After an error: they are optional and must not slow down every poll
+
     def clear_cache(self, league_id: Optional[str] = None):
         """Clear memory caches for league, users, rosters, matchups, and stats."""
         if league_id:
@@ -70,6 +75,8 @@ class SleeperClient:
             self._nfl_state_time = 0.0
             self._weekly_stats_cache.clear()
             self._weekly_stats_time.clear()
+            self._projections_cache.clear()
+            self._projections_next_fetch.clear()
 
     def _is_cache_stale(self) -> bool:
         """Check if local players cache is older than 24 hours."""
@@ -306,6 +313,26 @@ class SleeperClient:
         except Exception as e:
             logger.warning(f"Error fetching weekly stats for {season} W{week}: {e}")
         return self._weekly_stats_cache.get(key, {})
+
+    async def get_weekly_projections(self, season: str, week: int, season_type: str = "regular") -> Dict[str, Dict[str, Any]]:
+        """Fetch the projected stats of all NFL players for a week. Empty if Sleeper has none."""
+        key = f"{season}_{season_type}_{week}"
+        now = time.time()
+        if now < self._projections_next_fetch.get(key, 0.0):
+            return self._projections_cache.get(key, {})
+
+        self._projections_next_fetch[key] = now + self._projections_retry
+        try:
+            url = f"https://api.sleeper.app/v1/projections/nfl/{season_type}/{season}/{week}"
+            resp = await self.client.get(url, timeout=4.0)
+            resp.raise_for_status()
+            data = resp.json()
+            if isinstance(data, dict):
+                self._projections_cache[key] = data
+                self._projections_next_fetch[key] = now + self._projections_ttl
+        except Exception as e:
+            logger.warning(f"Error fetching projections for {season} W{week}: {e}")
+        return self._projections_cache.get(key, {})
 
     def get_player_info(self, player_id: str) -> Dict[str, Any]:
         """Retrieve player details by player_id from cached dictionary."""

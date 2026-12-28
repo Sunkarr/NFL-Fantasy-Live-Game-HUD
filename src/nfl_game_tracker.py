@@ -117,6 +117,8 @@ class NFLGameTracker:
                     total_sec_elapsed = (quarter_idx * 15 * 60) + max(0, q_elapsed)
                     
                     minutes_elapsed = min(60.0, max(0.0, total_sec_elapsed / 60.0))
+                    if period > 4:
+                        minutes_elapsed = 60.0  # Overtime: regular time is used up
                     progress_pct = min(1.0, max(0.0, minutes_elapsed / 60.0))
 
                     if period == 2 and clock_sec == 0:

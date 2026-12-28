@@ -43,6 +43,7 @@ does the rest; your settings are kept. *Check for Updates…* in the menu looks 
 | :--- | :--- |
 | White score | This team leads |
 | Colored bar | Share of the points of both teams |
+| Dot on the colored bar | Where the bar is projected to split in the end, in the color of the projected winner |
 | Thin gray bar | Playing time used by the starters, from both sides towards the middle |
 | Colored dots, `3+` | Starters currently in the red zone |
 | `#1` | Rank at the position within your league this week |

@@ -54,14 +54,14 @@ fn create(app: &AppHandle, hash: &str) -> tauri::Result<()> {
     // The page draws title and toolbar as one, on the material of native windows
     #[cfg(target_os = "macos")]
     let builder = builder
-        .inner_size(520.0, 454.0)
+        .inner_size(520.0, 486.0)
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
         .minimizable(false)
         .transparent(true)
         .effects(EffectsBuilder::new().effect(Effect::WindowBackground).build());
     #[cfg(not(target_os = "macos"))]
-    let builder = builder.inner_size(520.0, 428.0);
+    let builder = builder.inner_size(520.0, 434.0);
     builder.build()?.set_focus()
 }
 

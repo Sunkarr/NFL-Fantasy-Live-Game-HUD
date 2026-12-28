@@ -26,6 +26,7 @@ class NFLGameHUD {
     
     // Position MVPs (QB, RB, WR, TE, DEF, K) Idle Rotation
     this.idleSpotlights = [];
+    this.topPlayersOnly = false; // Set by the server
     this.currentSpotlightIndex = 0;
     this.idleTimer = null;
     this.idleIntervalMs = 10000; // 10s default per position MVP
@@ -238,6 +239,12 @@ class NFLGameHUD {
       localStorage.setItem('nfl_hud_injury_sound_theme', this.injurySoundTheme);
     }
     
+    if (typeof settings.top_players_only === 'boolean' && settings.top_players_only !== this.topPlayersOnly) {
+      this.topPlayersOnly = settings.top_players_only;
+      // The card on screen may not belong to the list anymore
+      if (this.idleSpotlights.length > 0) this.startIdleSpotlightCycle(true);
+    }
+
     if (speedChanged) {
       this.restartIdleTimer();
       if (this.renderedMode === 'step' && this.stepTimer) {
@@ -402,6 +409,8 @@ class NFLGameHUD {
 
       card.style.setProperty('--card-color-a', colorA);
       card.style.setProperty('--card-color-b', colorB);
+      card.querySelectorAll('.avatar-a, .score-bar-left').forEach(el => el.style.setProperty('--team-color', colorA));
+      card.querySelectorAll('.avatar-b, .score-bar-right').forEach(el => el.style.setProperty('--team-color', colorB));
 
       const vsEl = card.querySelector('.vs-divider');
       if (vsEl) {
@@ -470,6 +479,9 @@ class NFLGameHUD {
       const barB = card.querySelector('.score-bar-right');
       if (barA) barA.style.width = `${pctScoreA}%`;
       if (barB) barB.style.width = `${pctScoreB}%`;
+      const scoreBar = card.querySelector('.score-bar');
+      if (scoreBar) scoreBar.title = this.scoreBarTitle(m);
+      this.updateProjectionDot(card.querySelector('.projection-dot'), m);
 
       // Update Bar 2: Minutes played (meeting at center)
       const minBarA = card.querySelector('.minutes-bar-left');
@@ -662,9 +674,10 @@ class NFLGameHUD {
       </div>
 
       <div class="matchup-bars-group">
-        <div class="matchup-bar score-bar" title="Points: ${scoreA.toFixed(1)} vs ${scoreB.toFixed(1)}">
+        <div class="matchup-bar score-bar" title="${this.scoreBarTitle(m)}">
           <div class="score-bar-left" style="width: ${pctScoreA}%; --team-color: ${colorA};"></div>
           <div class="score-bar-right" style="width: ${pctScoreB}%; --team-color: ${colorB};"></div>
+          <span class="projection-dot" hidden></span>
         </div>
 
         <div class="matchup-bar minutes-bar" title="Game Time: ${Math.round(minPlayedA)}m / ${totalMinA}m (${Math.round(minPctA * 100)}%) vs ${Math.round(minPlayedB)}m / ${totalMinB}m (${Math.round(minPctB * 100)}%)">
@@ -676,8 +689,38 @@ class NFLGameHUD {
         </div>
       </div>
     `;
+    this.updateProjectionDot(card.querySelector('.projection-dot'), m);
 
     return card;
+  }
+
+  // Projected final points of both teams, or null if there are none or all starters are done
+  getProjection(m) {
+    const a = m.team_a;
+    const b = m.team_b;
+    if (!a || !b || !(a.projected_points > 0) || !(b.projected_points > 0)) return null;
+    if (a.minutes_played >= a.total_minutes && b.minutes_played >= b.total_minutes) return null;
+    return { a: a.projected_points, b: b.projected_points };
+  }
+
+  scoreBarTitle(m) {
+    const points = (team) => (team ? team.points : 0).toFixed(1);
+    const title = `Points: ${points(m.team_a)} vs ${points(m.team_b)}`;
+    const projection = this.getProjection(m);
+    return projection ? `${title} · Projected: ${projection.a.toFixed(1)} vs ${projection.b.toFixed(1)}` : title;
+  }
+
+  // Dot on the points bar: where the bar is projected to split in the end, in the color of the projected winner
+  updateProjectionDot(dot, m) {
+    if (!dot) return;
+    const projection = this.getProjection(m);
+    dot.hidden = !projection;
+    if (!projection) return;
+
+    const { a, b } = projection;
+    dot.style.left = `${((a / (a + b)) * 100).toFixed(1)}%`;
+    const isTied = Math.abs(a - b) < 0.05;
+    dot.style.background = isTied ? '#ffffff' : `var(--card-color-${a > b ? 'a' : 'b'})`;
   }
 
   // Render Red Zone alert indicator: 1-3 glowing dots or '3+' badge in manager accent color
@@ -712,10 +755,17 @@ class NFLGameHUD {
   // =========================================================================
   // Position MVP Cycle & Prominent Highlights Engine
   // =========================================================================
+  // Players with points, ranked within their position by the server
+  getActiveSpotlights() {
+    return (this.idleSpotlights || []).filter(p =>
+      p && Math.round((Number(p.points) || 0) * 100) !== 0 && (!this.topPlayersOnly || !p.rank || p.rank <= 10)
+    );
+  }
+
   startIdleSpotlightCycle(forceImmediate = false) {
     if (this.currentAlert || this.currentHighlight || this.currentInjury) return;
 
-    const activeMVPs = (this.idleSpotlights || []).filter(p => p && Math.round((Number(p.points) || 0) * 100) !== 0);
+    const activeMVPs = this.getActiveSpotlights();
 
     if (activeMVPs.length === 0) {
       this.stopIdleSpotlightCycle();
@@ -745,7 +795,7 @@ class NFLGameHUD {
     if (this.idleTimer) return;
 
     this.idleTimer = setInterval(() => {
-      const currentList = (this.idleSpotlights || []).filter(p => p && Math.round((Number(p.points) || 0) * 100) !== 0);
+      const currentList = this.getActiveSpotlights();
       if (!this.currentAlert && !this.currentHighlight && !this.currentInjury && currentList.length > 0) {
         this.currentSpotlightIndex = (this.currentSpotlightIndex + 1) % currentList.length;
         this.renderIdleSpotlight(currentList[this.currentSpotlightIndex]);

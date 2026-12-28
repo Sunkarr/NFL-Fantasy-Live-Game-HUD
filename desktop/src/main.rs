@@ -288,6 +288,7 @@ fn push_settings(app: &AppHandle) {
             "mode": settings.mode,
             "speed": settings.speed,
             "theme": "clean_minimal",
+            "top_players_only": settings.top_players_only,
             "highlights_enabled": settings.highlights_enabled,
             "sound_enabled": settings.sound_enabled,
             "sound_theme": settings.sound_theme,

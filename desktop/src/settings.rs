@@ -19,6 +19,7 @@ pub struct Settings {
     pub screen: Option<String>,
     /// Only matters on screens that have a notch
     pub below_notch: bool,
+    pub top_players_only: bool,
     pub highlights_enabled: bool,
     pub sound_enabled: bool,
     pub sound_theme: String,
@@ -38,6 +39,7 @@ impl Default for Settings {
             speed: "normal".into(),
             screen: None,
             below_notch: true,
+            top_players_only: false,
             highlights_enabled: true,
             sound_enabled: true,
             sound_theme: "fox_horn".into(),
@@ -109,6 +111,7 @@ impl Settings {
             speed: text("speed").unwrap_or(default.speed),
             screen: text("screenName"),
             below_notch: default.below_notch,
+            top_players_only: default.top_players_only,
             highlights_enabled: flag("highlightsEnabled"),
             sound_enabled: flag("soundEnabled"),
             sound_theme: text("soundTheme").unwrap_or(default.sound_theme),

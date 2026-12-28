@@ -201,6 +201,7 @@ async def set_display_settings(
     injuries_enabled: Optional[bool] = Body(None, embed=True),
     injury_sound_enabled: Optional[bool] = Body(None, embed=True),
     injury_sound_theme: Optional[str] = Body(None, embed=True),
+    top_players_only: Optional[bool] = Body(None, embed=True),
     theme: Optional[str] = Body(None, embed=True)
 ):
     """Set matchup display mode, animation speed, highlight and injury alert parameters."""
@@ -215,6 +216,7 @@ async def set_display_settings(
         injuries_enabled=injuries_enabled,
         injury_sound_enabled=injury_sound_enabled,
         injury_sound_theme=injury_sound_theme,
+        top_players_only=top_players_only,
         theme=theme
     )
     if engine.current_state:
