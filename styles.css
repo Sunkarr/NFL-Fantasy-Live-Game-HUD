@@ -899,6 +899,127 @@ nav {
 @keyframes bar-left { 0%, 20% { width: 42%; } 80%, 100% { width: 60%; } }
 @keyframes bar-right { 0%, 20% { width: 58%; } 80%, 100% { width: 40%; } }
 
+/* Live table, with the proportions of the real one. The tile fills the last row */
+.feature-tile.wide {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 40px;
+}
+
+.wide .feature-visual {
+    height: auto;
+    margin-bottom: 0;
+    padding: 16px 0;
+}
+
+.table {
+    font-size: 2.64cqw; /* 37.8em fill the width */
+}
+
+.table {
+    width: 37.8em;
+    font-size: min(2.43cqw, 10px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: var(--hud-bg);
+    border: 1px solid var(--hud-border);
+    border-radius: 4px;
+    overflow: hidden;
+    clip-path: inset(0 round 4px);
+    transition: clip-path 0.75s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+/* The header stays, so that the tile is never empty */
+.table.folded {
+    clip-path: inset(0 0 calc(100% - 3em) 0 round 4px);
+}
+
+.table.folded .table-row {
+    transition: none;
+}
+
+.table-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    height: 2.5em;
+    padding: 0 1em;
+    font-size: 1.2em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--hud-border);
+}
+
+.table-head span {
+    color: var(--hud-muted);
+}
+
+.table-head span:last-child {
+    margin-left: auto;
+}
+
+.table-rows {
+    position: relative;
+    height: 15.6em;
+}
+
+/* The first four make the playoffs */
+.table-rows::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% * 4 / 6);
+    z-index: 3;
+    border-top: 1px dashed var(--hud-muted);
+}
+
+.table-row {
+    position: absolute;
+    inset: 0 0 auto;
+    display: grid;
+    grid-template-columns: 2.3em 1.6em 1fr auto 4.4em;
+    align-items: center;
+    gap: 0.43em;
+    height: 1.857em;
+    padding: 0 0.86em 0 0.57em;
+    font-size: 1.4em;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--team);
+    background: var(--hud-card);
+    transform: translateY(calc((var(--rank) - 1) * 100%));
+    transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.table-row.up {
+    z-index: 2;
+}
+
+.table-row i {
+    font-size: 0.86em;
+    font-style: normal;
+    text-align: center;
+}
+
+.table-row.same i {
+    opacity: 0.45;
+}
+
+.table-row b,
+.table-row span:last-child {
+    font-weight: 600;
+    text-align: right;
+}
+
+.table-row b + span {
+    padding-left: 0.3em;
+}
+
 /* Red zone: the last 20 yards */
 .redzone {
     align-items: stretch;
@@ -1446,6 +1567,11 @@ footer p {
 
     .features-grid,
     .legend {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+    }
+
+    .feature-tile.wide {
         grid-template-columns: minmax(0, 1fr);
         gap: 24px;
     }

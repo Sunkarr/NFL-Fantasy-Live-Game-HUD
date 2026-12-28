@@ -1,6 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
     // Scroll animations
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -80,12 +82,57 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 4500);
     }
 
+    // --- Live table: the page has the final table, the animation starts with the one before ---
+    const table = document.querySelector('.table');
+    const rows = [...table.querySelectorAll('.table-row')].map(el => {
+        const [move, rank, , record, points] = el.children;
+        const cells = { move, rank, record, points };
+        const after = Object.fromEntries(Object.entries(cells).map(([key, cell]) => [key, cell.textContent]));
+        return { el, cells, after, before: { move: '–', ...el.dataset } };
+    });
+
+    function setRow({ el, cells }, state, keys) {
+        keys.forEach(key => { cells[key].textContent = state[key]; });
+        if (!keys.includes('rank')) return;
+        el.style.setProperty('--rank', state.rank);
+        el.classList.toggle('same', state.move === '–');
+        el.classList.toggle('up', state.move.startsWith('▲'));
+    }
+
+    const showBefore = () => rows.forEach(row => setRow(row, row.before, ['move', 'rank', 'record', 'points']));
+
+    async function runTable() {
+        while (true) {
+            table.classList.remove('folded');
+            await wait(1900);
+            rows.forEach(row => setRow(row, row.after, ['record', 'points']));
+            await wait(900);
+            rows.forEach(row => setRow(row, row.after, ['move', 'rank']));
+            await wait(6500);
+            table.classList.add('folded');
+            await wait(750);
+            showBefore(); // Jumps back while only the header is visible
+            await wait(150);
+        }
+    }
+
+    if (!reducedMotion) {
+        table.classList.add('folded');
+        showBefore();
+        const tableObserver = new IntersectionObserver((entries) => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                tableObserver.disconnect();
+                runTable();
+            }
+        }, { threshold: 0.3 });
+        tableObserver.observe(table);
+    }
+
     // --- Terminal typewriter ---
     const command = document.getElementById('terminal-command').textContent;
     const typed = document.getElementById('terminal-typed');
     const cursor = document.getElementById('terminal-cursor');
     const nextPrompt = document.getElementById('terminal-new-prompt');
-    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
     async function runTerminal() {
         while (true) {
