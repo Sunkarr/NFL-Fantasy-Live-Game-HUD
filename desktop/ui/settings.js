@@ -7,6 +7,8 @@ const LATEST = `${API}/latest`;
 // The ids of the controls are the names of the settings
 const SELECTS = ['platform', 'mode', 'speed', 'soundTheme', 'injurySoundTheme'];
 const CHECKS = ['belowNotch', 'topPlayersOnly', 'highlightsEnabled', 'soundEnabled', 'injuriesEnabled', 'injurySoundEnabled'];
+const TEXTS = ['espnS2', 'espnSwid'];
+const NUMBERS = ['port', 'highlightThreshold'];
 
 // Only macOS has a page that reaches into the title bar, see settings_window.rs
 document.documentElement.classList.toggle('macos', navigator.userAgent.includes('Mac OS X') && !/Chrome/.test(navigator.userAgent));
@@ -84,9 +86,11 @@ function updateControls() {
   const espn = $('platform').value === 'espn';
   $('leagueLabel').textContent = `${espn ? 'ESPN' : 'Sleeper'} League ID:`;
   $('leagueId').placeholder = espn ? 'e.g. 1162468' : 'e.g. 1390344846723543040';
+  for (const row of document.querySelectorAll('.row.espn')) row.hidden = !espn;
   $('notchRow').hidden = state?.platform !== 'macos';
   $('belowNotch').disabled = !state?.hasNotch;
-  // Sound settings have no effect while their alert or sound is turned off
+  // These have no effect while their alert or sound is turned off
+  $('highlightThreshold').disabled = !$('highlightsEnabled').checked;
   $('soundEnabled').disabled = !$('highlightsEnabled').checked;
   $('soundTheme').disabled = !$('highlightsEnabled').checked || !$('soundEnabled').checked;
   $('injurySoundEnabled').disabled = !$('injuriesEnabled').checked;
@@ -101,7 +105,10 @@ window.refresh = async () => {
   if (leagueIds.espn === undefined) leagueIds.espn = state.settings.espnLeagueId ?? '';
   for (const id of SELECTS) $(id).value = state.settings[id];
   for (const id of CHECKS) $(id).checked = state.settings[id];
-  if (document.activeElement !== $('leagueId')) $('leagueId').value = state.settings.leagueId;
+  for (const id of ['leagueId', ...TEXTS, ...NUMBERS]) {
+    if (document.activeElement !== $(id)) $(id).value = state.settings[id];
+  }
+  $('overlayUrl').value = state.overlayUrl;
   $('week').value = state.week ?? '';
   $('screen').replaceChildren(...state.screens.map((screen) => new Option(screen.label, screen.name)));
   $('screen').value = state.screen;
@@ -117,6 +124,11 @@ async function apply(event) {
   const settings = { ...state.settings, leagueId: $('leagueId').value.trim() };
   for (const id of SELECTS) settings[id] = $(id).value;
   for (const id of CHECKS) settings[id] = $(id).checked;
+  for (const id of TEXTS) settings[id] = $(id).value.trim();
+  for (const id of NUMBERS) {
+    if ($(id).checkValidity()) settings[id] = $(id).valueAsNumber;
+    else $(id).value = settings[id];
+  }
   // Only if picked: otherwise a screen that isn't connected right now would be forgotten
   if (event?.target === $('screen')) settings.screen = $('screen').value;
   if (event?.target === $('platform')) {
@@ -136,9 +148,11 @@ async function apply(event) {
 }
 
 for (const control of document.querySelectorAll('main select, main input')) control.addEventListener('change', apply);
-$('leagueId').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') event.target.blur(); // Triggers "change"
-});
+for (const id of ['leagueId', ...TEXTS, ...NUMBERS]) {
+  $(id).addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') event.target.blur(); // Triggers "change"
+  });
+}
 
 for (const button of document.querySelectorAll('[data-preview]')) {
   button.addEventListener('click', () => {
@@ -146,6 +160,52 @@ for (const button of document.querySelectorAll('[data-preview]')) {
     invoke('preview_sound', { name }).catch(console.error);
   });
 }
+
+// Advanced -------------------------------------------------------------------
+
+// Shows the result on the button for a moment
+function flash(button, text) {
+  button.dataset.text ??= button.textContent;
+  button.textContent = text;
+  clearTimeout(button.timer);
+  button.timer = setTimeout(() => { button.textContent = button.dataset.text; }, 3000);
+}
+
+$('copyUrl').addEventListener('click', () => {
+  $('overlayUrl').select();
+  flash($('copyUrl'), document.execCommand('copy') ? 'Copied' : 'Failed');
+});
+
+$('refreshPlayers').addEventListener('click', async () => {
+  const button = $('refreshPlayers');
+  flash(button, 'Updating…');
+  clearTimeout(button.timer);
+  button.disabled = true;
+  try {
+    await invoke('refresh_players');
+    flash(button, 'Updated');
+  } catch (error) {
+    console.error(error);
+    flash(button, 'Update Failed');
+  }
+  button.disabled = false;
+});
+
+$('openFolder').addEventListener('click', () => invoke('open_data_folder').catch(console.error));
+
+// The second click confirms it
+$('reset').addEventListener('click', async () => {
+  const button = $('reset');
+  const confirmed = button.classList.toggle('confirm') === false;
+  if (!confirmed) {
+    flash(button, 'Really Reset?');
+    setTimeout(() => button.classList.remove('confirm'), 3000);
+    return;
+  }
+  await invoke('reset_settings');
+  await window.refresh();
+  flash(button, 'Reset');
+});
 
 // Updates --------------------------------------------------------------------
 

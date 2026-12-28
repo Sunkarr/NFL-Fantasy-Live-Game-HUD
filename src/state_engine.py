@@ -127,6 +127,7 @@ class HUDStateEngine:
             injuries_enabled=True,
             injury_sound_enabled=True,
             injury_sound_theme="whistle_blow",
+            highlight_threshold=HIGHLIGHT_THRESHOLD,
             theme="clean_minimal"
         )
 
@@ -215,6 +216,7 @@ class HUDStateEngine:
         injury_sound_enabled: Optional[bool] = None,
         injury_sound_theme: Optional[str] = None,
         top_players_only: Optional[bool] = None,
+        highlight_threshold: Optional[float] = None,
         theme: Optional[str] = None
     ) -> DisplaySettings:
         """Update display mode, animation speed, highlight and injury alert parameters."""
@@ -251,6 +253,8 @@ class HUDStateEngine:
             self.display_settings.injury_sound_theme = injury_sound_theme
         if top_players_only is not None:
             self.display_settings.top_players_only = top_players_only
+        if highlight_threshold is not None and highlight_threshold > 0:
+            self.display_settings.highlight_threshold = highlight_threshold
         if theme in ["clean_minimal", "slate_nordic", "stealth_oled", "classic_glass"]:
             self.display_settings.theme = theme
 
@@ -962,7 +966,7 @@ class HUDStateEngine:
                         if self.is_bootstrapped and not is_initial:
                             prev_pts = self.prev_player_points.get(str(pid), pts)
                             delta = pts - prev_pts
-                            if delta >= HIGHLIGHT_THRESHOLD and self.display_settings.highlights_enabled:
+                            if delta >= self.display_settings.highlight_threshold and self.display_settings.highlights_enabled:
                                 logger.info(f"🔥 HIGHLIGHT DETECTED! {p_info['name']} ({roster_slot}) +{delta:.1f} FPTS for {r_meta['manager_name']}")
                                 
                                 cur_pstats = p_stats or {}

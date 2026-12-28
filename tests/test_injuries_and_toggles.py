@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import AsyncMock, patch
 from starlette.testclient import TestClient
 from main import app, engine as state_engine
 
@@ -18,6 +19,21 @@ class TestInjuriesAndToggles(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertTrue(data["highlights_enabled"])
+
+    def test_settings_highlight_threshold(self):
+        before = state_engine.display_settings.highlight_threshold
+        self.addCleanup(state_engine.set_display_settings, highlight_threshold=before)
+        res = self.client.post("/api/settings", json={"highlight_threshold": 2.5})
+        self.assertEqual(res.json()["settings"]["highlight_threshold"], 2.5)
+        # Other changes and useless values keep it
+        self.client.post("/api/settings", json={"speed": "normal"})
+        self.client.post("/api/settings", json={"highlight_threshold": 0})
+        self.assertEqual(state_engine.display_settings.highlight_threshold, 2.5)
+
+    def test_failed_player_list_download_is_an_error(self):
+        with patch.object(state_engine.sleeper, "refresh_players_cache", AsyncMock(return_value=1)):
+            res = self.client.post("/api/players/refresh-cache", json={})
+        self.assertEqual(res.status_code, 502)
 
     def test_settings_injuries_toggle(self):
         # Disable injuries

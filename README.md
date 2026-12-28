@@ -76,14 +76,14 @@ running.
 
 ### Private ESPN leagues
 
-These need the cookies `espn_s2` and `SWID` of your ESPN login. Copy [`.env.example`](.env.example) to
-`~/Library/Application Support/NFL Fantasy HUD/.env`, fill in `ESPN_S2` and `ESPN_SWID`, and restart the app.
-Treat them like a password.
+These need the cookies `espn_s2` and `SWID` of your ESPN login. Pick ESPN in the *League* tab and enter them there.
+Treat them like a password: the app stores them unencrypted in its `settings.json`, which only your user can read.
 
 ### Browser and OBS
 
 While the app runs, the overlay is also available at `http://localhost:8080/overlay`, for example as an OBS browser
-source (1920 × 78). It can only be reached from the same computer.
+source (1920 × 78). It can only be reached from the same computer. If another app uses port 8080, choose a different one
+in the *Advanced* tab, which also shows the address to copy. The scripts in `tampermonkey/` contain the port as well.
 
 ## Development
 

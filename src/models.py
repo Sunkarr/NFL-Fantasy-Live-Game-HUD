@@ -122,6 +122,7 @@ class DisplaySettings(BaseModel):
     injuries_enabled: bool = True
     injury_sound_enabled: bool = True
     injury_sound_theme: Literal["whistle_blow", "buzzer_flat", "flatline", "record_scratch"] = "whistle_blow"
+    highlight_threshold: float = 5.0  # Points a player must gain at once for a big play
     top_players_only: bool = False  # Player cards: only the top 10 of each position
     theme: Literal["clean_minimal", "slate_nordic", "stealth_oled", "classic_glass"] = "clean_minimal"
 

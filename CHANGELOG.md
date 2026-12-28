@@ -6,6 +6,18 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+### Added
+- The new *Advanced* tab in the settings: choose another port if a different app uses 8080, copy the address of the HUD for OBS, update the player list, open the folder with settings and log, and reset the settings.
+- Set in the *Alerts* tab how many points make a big play.
+- Private ESPN leagues: enter the cookies `espn_s2` and `SWID` in the *League* tab instead of in a file. A `.env` with them still works.
+
+### Changed
+- If another app uses the port, the settings say so.
+- The app takes the points for a big play from the settings and ignores `HIGHLIGHT_THRESHOLD` in `.env`.
+
+### Fixed
+- *Save & Close* is no longer cut off when the settings show an error.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

@@ -83,7 +83,7 @@ h2 { margin-bottom: 6px; font-size: 13px; font-weight: 600; }
 
 /* Controls */
 button, select, input { font: inherit; color: inherit; }
-button, select, #leagueId { height: 24px; border: none; border-radius: 6px; }
+button, select, input:not([type="checkbox"]) { height: 24px; border: none; border-radius: 6px; }
 button, select {
   padding: 0 12px;
   background: var(--control);
@@ -109,7 +109,7 @@ select {
 /* The list that opens is drawn by Windows and has no translucent colors */
 option { background: light-dark(#ffffff, #2b2a29); color: light-dark(#000000, #ffffff); }
 
-#leagueId {
+input:not([type="checkbox"]) {
   padding: 0 7px;
   background: var(--field);
   box-shadow: 0 0 0 1px var(--line);
@@ -117,6 +117,10 @@ option { background: light-dark(#ffffff, #2b2a29); color: light-dark(#000000, #f
   user-select: text;
   -webkit-user-select: text;
 }
+
+.row > input[type="number"] { flex: none; width: 90px; }
+#overlayUrl { color: var(--secondary); }
+button.confirm { color: var(--red); }
 
 input[type="checkbox"] {
   appearance: none;
@@ -132,9 +136,9 @@ input[type="checkbox"]:checked { background-color: var(--accent); background-ima
 
 :disabled { opacity: 0.45; }
 :focus { outline: none; }
-:focus-visible, #leagueId:focus { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 0; }
+:focus-visible, input:not([type="checkbox"]):focus { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 0; }
 
-button.info { flex: none; width: 16px; height: 16px; padding: 0; background: none; box-shadow: none; border-radius: 50%; color: var(--secondary); }
+button.info { flex: none; margin-left: auto; width: 16px; height: 16px; padding: 0; background: none; box-shadow: none; border-radius: 50%; color: var(--secondary); }
 button.info svg { display: block; width: 16px; height: 16px; stroke-width: 1.7; }
 button.info:hover { color: var(--text); }
 #info {
@@ -199,6 +203,7 @@ button.link:active { opacity: 0.6; }
 /* Footer */
 footer { padding: 0 20px 16px; }
 footer div { display: flex; gap: 8px; }
+footer button { padding: 0 10px; }
 .spacer { flex: 1; }
 #bug { display: flex; align-items: center; gap: 5px; background: color-mix(in srgb, var(--red) 16%, var(--control)); color: var(--red); }
 #bug:active { background: color-mix(in srgb, var(--red) 30%, var(--control)); }

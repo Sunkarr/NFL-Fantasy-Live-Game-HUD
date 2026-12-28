@@ -54,14 +54,14 @@ fn create(app: &AppHandle, hash: &str) -> tauri::Result<()> {
     // The page draws title and toolbar as one, on the material of native windows
     #[cfg(target_os = "macos")]
     let builder = builder
-        .inner_size(520.0, 486.0)
+        .inner_size(520.0, 500.0)
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true)
         .minimizable(false)
         .transparent(true)
         .effects(EffectsBuilder::new().effect(Effect::WindowBackground).build());
     #[cfg(not(target_os = "macos"))]
-    let builder = builder.inner_size(520.0, 434.0);
+    let builder = builder.inner_size(520.0, 473.0);
     builder.build()?.set_focus()
 }
 
@@ -94,6 +94,7 @@ pub struct State {
     version: &'static str,
     version_text: String,
     platform: &'static str,
+    overlay_url: String,
 }
 
 /// With the build number, and the commit if it isn't a release
@@ -126,6 +127,7 @@ pub fn get_state(app: AppHandle) -> State {
         version: VERSION.trim(),
         version_text: format!("Version {}", full_version()),
         platform: std::env::consts::OS,
+        overlay_url: backend::url("/overlay"),
     }
 }
 
@@ -167,6 +169,22 @@ pub fn view_logs(app: AppHandle) {
 #[tauri::command(async)]
 pub fn restart_backend(app: AppHandle) {
     crate::restart_backend(&app);
+}
+
+#[tauri::command(async)]
+pub fn reset_settings(app: AppHandle) {
+    change_settings(&app, |settings| *settings = settings.reset());
+}
+
+/// Downloads the player list again. The backend answers with an error if that fails.
+#[tauri::command(async)]
+pub fn refresh_players() -> Result<(), String> {
+    backend::post("/api/players/refresh-cache", &serde_json::json!({})).map_err(|error| error.to_string())
+}
+
+#[tauri::command(async)]
+pub fn open_data_folder(app: AppHandle) -> Result<(), String> {
+    open_with_system(data_dir(&app).as_os_str()).map_err(|error| error.to_string())
 }
 
 #[tauri::command(async)]

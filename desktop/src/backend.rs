@@ -3,9 +3,10 @@
 use std::{
     env, fs,
     io::{self, Read, Write},
-    net::{SocketAddr, TcpStream},
+    net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
+    sync::atomic::{AtomicU16, Ordering::Relaxed},
     thread,
     time::{Duration, Instant},
 };
@@ -15,9 +16,25 @@ pub const LOG: &str = "backend.log";
 /// The first start downloads the player list
 const START_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// PORT is only meant for development, so that the prototype can run next to the Mac app
+pub const DEFAULT_PORT: u16 = 8080;
+
+/// The port from the settings, as of the last start
+static PORT: AtomicU16 = AtomicU16::new(DEFAULT_PORT);
+
+pub fn set_port(port: u16) {
+    PORT.store(port, Relaxed);
+}
+
+/// The variable PORT is only meant for development, to run next to the installed app. It wins over the settings.
 pub fn port() -> u16 {
-    env::var("PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(8080)
+    env::var("PORT").ok().and_then(|p| p.parse().ok()).unwrap_or_else(|| PORT.load(Relaxed))
+}
+
+/// Another program can use the port already, which the log would only show as a crash of the backend
+pub fn check_port() -> Result<(), String> {
+    TcpListener::bind(("127.0.0.1", port()))
+        .map(drop)
+        .map_err(|_| format!("Port {} isn't available. Choose another one in the Advanced tab.", port()))
 }
 
 pub fn url(path: &str) -> String {

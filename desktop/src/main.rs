@@ -49,8 +49,8 @@ struct Hud {
     settings: Mutex<Settings>,
     /// None follows the current week
     week: Mutex<Option<u8>>,
-    /// Platform, league and week the backend knows. Setting them again would reload the league for nothing.
-    pushed: Mutex<Option<(String, String, Option<u8>)>>,
+    /// League and week the backend knows. Setting them again would reload the league for nothing.
+    pushed: Mutex<Option<(serde_json::Value, Option<u8>)>>,
     hidden: AtomicBool,
     hovered: AtomicBool,
 }
@@ -90,6 +90,9 @@ fn main() {
             settings_window::view_logs,
             settings_window::report_bug,
             settings_window::restart_backend,
+            settings_window::reset_settings,
+            settings_window::refresh_players,
+            settings_window::open_data_folder,
             settings_window::close_settings,
             settings_window::quit,
             update::install_update,
@@ -141,17 +144,32 @@ fn stop_backend(app: &AppHandle) {
 fn start(app: &AppHandle) {
     let hud = app.state::<Hud>();
     let _starting = hud.starting.lock().unwrap();
+    start_locked(app);
+}
+
+/// Only while `starting` is held: the port must not change during a start
+fn start_locked(app: &AppHandle) {
+    let hud = app.state::<Hud>();
+    backend::set_port(hud.settings().port);
     set_status(app, StatusKind::Starting, "Starting…");
     let result = || -> Result<(), Box<dyn std::error::Error>> {
         if !backend::is_healthy() {
+            backend::check_port()?;
             let child = backend::start(&data_dir(app))?;
             *hud.backend.lock().unwrap() = Some(child);
             backend::wait_until_healthy(|| hud.backend_exited())?;
         }
         *hud.pushed.lock().unwrap() = None;
-        if hud.window().is_none() {
+        let url = backend::url("/overlay");
+        if let Some(window) = hud.window() {
+            // It reconnects by itself, but only to the port it was loaded from
+            if window.url()?.as_str() != url {
+                window.navigate(url.parse()?)?;
+                hud.hovered.store(false, Relaxed);
+            }
+        } else {
             let screen = selected_screen(app).ok_or("No screen found")?;
-            let window = overlay::create(app, &backend::url("/overlay"), &screen.monitor, notch_offset(app, &screen))?;
+            let window = overlay::create(app, &url, &screen.monitor, notch_offset(app, &screen))?;
             *hud.window.lock().unwrap() = Some(window);
         }
         Ok(())
@@ -168,9 +186,11 @@ fn start(app: &AppHandle) {
 fn restart_backend(app: &AppHandle) {
     let app = app.clone();
     thread::spawn(move || {
+        let hud = app.state::<Hud>();
+        let _starting = hud.starting.lock().unwrap();
         set_status(&app, StatusKind::Starting, "Restarting…");
         stop_backend(&app);
-        start(&app);
+        start_locked(&app);
     });
 }
 
@@ -181,7 +201,8 @@ fn watch(app: &AppHandle) {
     for tick in (0..25).cycle() {
         thread::sleep(Duration::from_millis(80));
         if tick == 0 {
-            let screens: Vec<_> = overlay::screens(app).iter().map(|s| (s.label(), *s.monitor.position(), s.notch)).collect();
+            let screens: Vec<_> =
+                overlay::screens(app).iter().map(|s| (s.label(), *s.monitor.position(), s.notch)).collect();
             if known_screens != screens {
                 known_screens = screens;
                 refresh(app);
@@ -216,7 +237,11 @@ fn selected_screen(app: &AppHandle) -> Option<Screen> {
 
 /// How far the HUD moves down to be below the notch
 fn notch_offset(app: &AppHandle, screen: &Screen) -> f64 {
-    if app.state::<Hud>().settings().below_notch { screen.notch } else { 0.0 }
+    if app.state::<Hud>().settings().below_notch {
+        screen.notch
+    } else {
+        0.0
+    }
 }
 
 fn move_to_selected_screen(app: &AppHandle) {
@@ -265,6 +290,9 @@ fn change_settings(app: &AppHandle, change: impl FnOnce(&mut Settings)) {
         if old.screen != new.screen || old.below_notch != new.below_notch {
             move_to_selected_screen(app);
         }
+        if new.needs_restart(&old) {
+            return restart_backend(app); // Also hands over the settings
+        }
     }
     let app = app.clone();
     thread::spawn(move || {
@@ -295,12 +323,21 @@ fn push_settings(app: &AppHandle) {
             "injuries_enabled": settings.injuries_enabled,
             "injury_sound_enabled": settings.injury_sound_enabled,
             "injury_sound_theme": settings.injury_sound_theme,
+            "highlight_threshold": settings.highlight_threshold,
         });
         backend::post("/api/settings", &display)?;
-        let target = (settings.platform.clone(), settings.league_id.clone(), week);
+        let mut league = json!({ "platform": settings.platform, "league_id": settings.league_id });
+        if settings.platform == "espn" {
+            for (name, cookie) in [("espn_s2", &settings.espn_s2), ("espn_swid", &settings.espn_swid)] {
+                if !cookie.is_empty() {
+                    league[name] = json!(cookie);
+                }
+            }
+        }
+        let target = (league, week);
         if pushed.as_ref() != Some(&target) {
             *pushed = None;
-            backend::post("/api/league", &json!({ "platform": target.0, "league_id": target.1 }))?;
+            backend::post("/api/league", &target.0)?;
             backend::post("/api/week", &json!({ "week": week }))?;
             *pushed = Some(target);
         }

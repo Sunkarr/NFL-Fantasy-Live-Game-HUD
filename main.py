@@ -202,6 +202,7 @@ async def set_display_settings(
     injury_sound_enabled: Optional[bool] = Body(None, embed=True),
     injury_sound_theme: Optional[str] = Body(None, embed=True),
     top_players_only: Optional[bool] = Body(None, embed=True),
+    highlight_threshold: Optional[float] = Body(None, embed=True),
     theme: Optional[str] = Body(None, embed=True)
 ):
     """Set matchup display mode, animation speed, highlight and injury alert parameters."""
@@ -217,6 +218,7 @@ async def set_display_settings(
         injury_sound_enabled=injury_sound_enabled,
         injury_sound_theme=injury_sound_theme,
         top_players_only=top_players_only,
+        highlight_threshold=highlight_threshold,
         theme=theme
     )
     if engine.current_state:
@@ -337,7 +339,11 @@ async def get_player_cache_info():
 async def refresh_player_cache():
     """Trigger an immediate download of the NFL player database from Sleeper to update trades."""
     logger.info("Admin initiated full NFL player cache refresh...")
+    previous = engine.sleeper.players_dict
     count = await engine.sleeper.refresh_players_cache()
+    if engine.sleeper.players_dict is previous:  # Kept when the download fails
+        raise HTTPException(status_code=502, detail="Sleeper's player list could not be downloaded.")
+    engine.espn._load_player_index()
     # Refresh engine state with updated player teams
     await engine.refresh_state()
     info = engine.sleeper.get_cache_info()

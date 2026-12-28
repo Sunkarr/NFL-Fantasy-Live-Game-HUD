@@ -1,8 +1,10 @@
 //! The saved settings. The game week isn't one of them: a week picked once would hide the live games next time.
 
-use std::{fs, io, path::Path};
+use std::{fs, io, io::Write, path::Path};
 
 use serde::{Deserialize, Serialize};
+
+use crate::backend::DEFAULT_PORT;
 
 const FILE: &str = "settings.json";
 
@@ -14,6 +16,9 @@ pub struct Settings {
     /// Kept per platform, so switching the platform doesn't forget the other league's ID
     pub sleeper_league_id: String,
     pub espn_league_id: String,
+    /// Cookies of the ESPN login, only needed for private leagues. Empty: those from .env, if there are any
+    pub espn_s2: String,
+    pub espn_swid: String,
     pub mode: String,
     pub speed: String,
     pub screen: Option<String>,
@@ -26,6 +31,9 @@ pub struct Settings {
     pub injuries_enabled: bool,
     pub injury_sound_enabled: bool,
     pub injury_sound_theme: String,
+    /// Points a player must gain at once for a big play
+    pub highlight_threshold: f64,
+    pub port: u16,
 }
 
 impl Default for Settings {
@@ -35,6 +43,8 @@ impl Default for Settings {
             league_id: "1390344846723543040".into(),
             sleeper_league_id: String::new(),
             espn_league_id: String::new(),
+            espn_s2: String::new(),
+            espn_swid: String::new(),
             mode: "auto".into(),
             speed: "normal".into(),
             screen: None,
@@ -46,6 +56,8 @@ impl Default for Settings {
             injuries_enabled: true,
             injury_sound_enabled: true,
             injury_sound_theme: "whistle_blow".into(),
+            highlight_threshold: 5.0,
+            port: DEFAULT_PORT,
         }
     }
 }
@@ -65,9 +77,32 @@ impl Settings {
         settings.with_league_ids()
     }
 
+    /// The defaults, but with the same league and login
+    pub fn reset(&self) -> Self {
+        Self {
+            platform: self.platform.clone(),
+            league_id: self.league_id.clone(),
+            sleeper_league_id: self.sleeper_league_id.clone(),
+            espn_league_id: self.espn_league_id.clone(),
+            espn_s2: self.espn_s2.clone(),
+            espn_swid: self.espn_swid.clone(),
+            ..Self::default()
+        }
+    }
+
+    /// The backend only takes the port when it starts, and can't go back to the cookies from .env
+    pub fn needs_restart(&self, old: &Self) -> bool {
+        let removed = |new: &str, old: &str| new.is_empty() && !old.is_empty();
+        self.port != old.port || removed(&self.espn_s2, &old.espn_s2) || removed(&self.espn_swid, &old.espn_swid)
+    }
+
     /// The ID the active platform uses.
     pub fn active_league_id(&self) -> &str {
-        if self.platform == "espn" { &self.espn_league_id } else { &self.sleeper_league_id }
+        if self.platform == "espn" {
+            &self.espn_league_id
+        } else {
+            &self.sleeper_league_id
+        }
     }
 
     /// Keeps `league_id` and the two per-platform IDs consistent, and migrates older settings
@@ -75,7 +110,11 @@ impl Settings {
     fn with_league_ids(mut self) -> Self {
         if self.active_league_id().is_empty() {
             let id = self.league_id.clone();
-            if self.platform == "espn" { self.espn_league_id = id; } else { self.sleeper_league_id = id; }
+            if self.platform == "espn" {
+                self.espn_league_id = id;
+            } else {
+                self.sleeper_league_id = id;
+            }
         }
         self.league_id = self.active_league_id().to_string();
         self
@@ -85,7 +124,13 @@ impl Settings {
         fs::create_dir_all(data_dir)?;
         // Replaced in one step, so that a crash can't leave half a file
         let temporary = data_dir.join("settings.json.tmp");
-        fs::write(&temporary, serde_json::to_string_pretty(self)?)?;
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create(true).truncate(true);
+        // Only for this user, because of the ESPN cookies. The keychain would ask for the password after every update,
+        // as the app has no Apple signature. On Windows the folder is already private.
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        options.open(&temporary)?.write_all(serde_json::to_string_pretty(self)?.as_bytes())?;
         fs::rename(temporary, data_dir.join(FILE))
     }
 
@@ -118,6 +163,7 @@ impl Settings {
             injuries_enabled: flag("injuriesEnabled"),
             injury_sound_enabled: flag("injurySoundEnabled"),
             injury_sound_theme: text("injurySoundTheme").unwrap_or(default.injury_sound_theme),
+            ..default
         }
     }
 }
@@ -144,6 +190,41 @@ mod tests {
 
         fs::write(dir.join(FILE), "broken").unwrap();
         assert!(Settings::load(&dir) == Settings::default().with_league_ids());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn reset_keeps_the_league_and_the_login() {
+        let settings = Settings {
+            platform: "espn".into(),
+            espn_league_id: "7".into(),
+            espn_s2: "cookie".into(),
+            port: 9000,
+            sound_enabled: false,
+            ..Settings::default()
+        };
+        let reset = settings.reset();
+        assert!(reset.platform == "espn" && reset.espn_league_id == "7" && reset.espn_s2 == "cookie");
+        assert!(reset.port == DEFAULT_PORT && reset.sound_enabled);
+    }
+
+    #[test]
+    fn restarts_only_for_the_port_and_removed_cookies() {
+        let plain = Settings::default();
+        let with_cookie = Settings { espn_s2: "cookie".into(), ..Settings::default() };
+        assert!(Settings { port: 9000, ..Settings::default() }.needs_restart(&plain));
+        assert!(plain.needs_restart(&with_cookie));
+        assert!(!with_cookie.needs_restart(&plain));
+        assert!(!Settings { speed: "fast".into(), ..Settings::default() }.needs_restart(&plain));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_the_user_can_read_the_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("hud-settings-mode-{}", std::process::id()));
+        Settings::default().save(&dir).unwrap();
+        assert_eq!(fs::metadata(dir.join(FILE)).unwrap().permissions().mode() & 0o777, 0o600);
         fs::remove_dir_all(dir).unwrap();
     }
 
