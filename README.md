@@ -29,8 +29,10 @@ does the rest; your settings are kept. *Check for Updates…* in the menu looks 
 
 - **Live matchups**: scores, the points split in the managers' colors, and how much playing time is used up.
   Leagues with more than three matchups move step by step or as a ticker.
+- **Projected result**: a dot on the points bar shows who is projected to win and how clearly. It moves with the games.
 - **Red zone**: a dot for each starter whose team is in the red zone.
-- **Cards** for players, big plays and injuries, with optional sounds:
+- **Cards** for players, big plays and injuries, with optional sounds. The player cards show everyone with points or only
+  the top 10 of each position:
 
 ![Player, highlight and injury card](docs/images/cards.png)
 
