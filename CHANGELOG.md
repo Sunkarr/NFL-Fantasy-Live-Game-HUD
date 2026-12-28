@@ -6,6 +6,8 @@ Notable changes for users of NFL Fantasy HUD. New entries go under "Unreleased",
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
 ### Added
 - Live table: when all games of a time slot are over, the standings of your league unfold below the player card for up to a minute, as if the week ended now. Teams that gain or lose places slide to their new rank. Only in the regular season of your league; you can turn it off under Display in the settings, and *Preview* there shows an example.
 
