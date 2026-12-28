@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { team: 'var(--purple)', pos: 'RB', photo: 'mccaffrey', name: 'C. McCaffrey', meta: 'Ankle', tag: 'QUES', tagClass: 'ques', points: 13.6, alert: true }
     ];
     const start = { a: 115.3, b: 119.8 };
+    const remaining = { a: 60, b: 36 }; // Projected points of the starters who are still playing
     const huds = document.querySelectorAll('[data-live]');
 
     function renderCard(hud, card) {
@@ -57,6 +58,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const share = a / (a + b) * 100;
         barA.style.width = `${share}%`;
         barB.style.width = `${100 - share}%`;
+        const projectedA = a + remaining.a;
+        const projectedB = b + remaining.b;
+        const dot = hud.querySelector('.m1 .score-bar i');
+        dot.style.left = `${projectedA / (projectedA + projectedB) * 100}%`;
+        dot.style.setProperty('--team', projectedA > projectedB ? 'var(--cyan)' : 'var(--pink)');
     }
 
     if (!reducedMotion) {
