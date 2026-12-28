@@ -36,9 +36,12 @@ does the rest; your settings are kept. *Check for Updates…* in the menu looks 
 
 ![Player, highlight and injury card](docs/images/cards.png)
 
-- **Live table**: when all games of a time slot are over, the standings unfold for up to a minute, as if the week ended
-  now, and teams slide to their new rank. Only in the regular season of your league. *Preview* in the *Display*
-  tab shows an example. A dashed line marks the playoff places, unless everyone gets in or the league has divisions.
+- **Live table**: when all games of a time slot are over, the standings unfold below the card for up to a minute, as if
+  the week ended now, and teams slide to their new rank. Only in the regular season of your league. Turn it off or see a
+  *Preview* in the *Display* tab.
+
+<img src="docs/images/live-table.png" width="378" alt="The live table with eight teams, five of them on a new rank">
+
 - **Stays out of the way**: clicks go through to the stream, and the HUD fades while the mouse is over it.
 - **Any display**: pick the MacBook, a TV, a projector or an AirPlay screen.
 
@@ -55,6 +58,8 @@ does the rest; your settings are kept. *Check for Updates…* in the menu looks 
 | `B` | The player is on the bench |
 | `QUES`, `DOUB`, `OUT`, `IR` | Injury status |
 | `+2` on a photo | Alerts still waiting |
+| `▲1`, `▼2`, `–` | Places won or lost in the live table since it was last shown, for the first one of a week since the week before |
+| Dashed line in the live table | Playoff places. Not shown if everyone gets in or the league has divisions |
 
 ## Getting started
 
@@ -62,7 +67,7 @@ does the rest; your settings are kept. *Check for Updates…* in the menu looks 
 2. Choose the platform and enter your league ID, the number in the address of your league page:
    - Sleeper: `sleeper.com/leagues/<League ID>`
    - ESPN: `fantasy.espn.com/football/league?leagueId=<League ID>`
-3. Pick the screen in the *Display* tab, and highlights, injuries and sounds in the *Alerts* tab.
+3. Pick the screen and the live table in the *Display* tab, and highlights, injuries and sounds in the *Alerts* tab.
 4. Click *Save & Close*. The HUD appears at the top of the chosen screen.
 
 Every setting has an info button that explains it.
